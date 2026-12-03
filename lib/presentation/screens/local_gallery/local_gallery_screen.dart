@@ -18,6 +18,7 @@ import '../../providers/selection_mode_provider.dart';
 import '../../widgets/app_branch_visibility.dart';
 import '../../widgets/common/app_toast.dart';
 import '../../widgets/common/pagination_bar.dart';
+import '../../widgets/gallery/cloud_artist_gallery_dialog.dart';
 import '../../widgets/gallery/gallery_content_view.dart';
 import '../../widgets/gallery/gallery_sidebar.dart';
 import '../../widgets/gallery/gallery_state_views.dart';
@@ -290,6 +291,12 @@ class _LocalGalleryShell extends ConsumerWidget {
       onOpenFolder: PlatformCapabilities.current.supportsOpenFolder
           ? controller.openGalleryFolder
           : null,
+      onOpenCloudArtistGallery: () => unawaited(
+        showCloudArtistGalleryDialog(
+          context,
+          onSynced: controller.refreshGallery,
+        ),
+      ),
     );
   }
 

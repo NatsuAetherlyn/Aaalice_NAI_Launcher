@@ -15,6 +15,7 @@ enum LocalImageContextAction {
   sendToStyleTransfer,
   sendToPreciseReference,
   saveToPreciseRefLibrary,
+  uploadToCloudArtistGallery,
   sendToKrita,
   upscale,
   dlssEnhance,
@@ -51,6 +52,8 @@ class LocalImageContextMenu {
       ImageCardActionId.preciseReference,
     LocalImageContextAction.saveToPreciseRefLibrary =>
       ImageCardActionId.saveToPreciseRefLibrary,
+    LocalImageContextAction.uploadToCloudArtistGallery =>
+      ImageCardActionId.uploadToCloudArtistGallery,
     LocalImageContextAction.sendToKrita => ImageCardActionId.sendToKrita,
     LocalImageContextAction.upscale => ImageCardActionId.upscale,
     LocalImageContextAction.dlssEnhance => ImageCardActionId.dlssEnhance,
@@ -136,6 +139,11 @@ class LocalImageContextMenu {
         value: LocalImageContextAction.addToAlbum,
         icon: Icons.photo_album_outlined,
         label: context.l10n.localGallery_addToAlbum,
+      ),
+      action(
+        value: LocalImageContextAction.uploadToCloudArtistGallery,
+        icon: Icons.cloud_upload_outlined,
+        label: '上传到云端画师库',
       ),
       if (inAlbum)
         action(

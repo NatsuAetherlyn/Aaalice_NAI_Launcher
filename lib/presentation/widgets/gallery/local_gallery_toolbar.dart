@@ -29,6 +29,10 @@ class LocalGalleryToolbar extends ConsumerStatefulWidget {
   /// 打开文件夹按钮回调
   final VoidCallback? onOpenFolder;
 
+  /// Callback when cloud artist gallery button is pressed
+  /// 云端画师库按钮回调
+  final VoidCallback? onOpenCloudArtistGallery;
+
   /// Callback when refresh button is pressed
   /// 刷新按钮回调
   final VoidCallback? onRefresh;
@@ -80,6 +84,7 @@ class LocalGalleryToolbar extends ConsumerStatefulWidget {
   const LocalGalleryToolbar({
     super.key,
     this.onOpenFolder,
+    this.onOpenCloudArtistGallery,
     this.onRefresh,
     this.onEnterSelectionMode,
     this.onUndo,
@@ -339,6 +344,13 @@ class _LocalGalleryToolbarState extends ConsumerState<LocalGalleryToolbar> {
             tooltip: l10n.shortcut_action_open_folder,
             shortcutId: ShortcutIds.openFolder,
             onPressed: widget.onOpenFolder,
+          ),
+        if (widget.onOpenCloudArtistGallery != null)
+          GalleryLibraryAction(
+            icon: Icons.cloud_sync_outlined,
+            label: '云端画师库',
+            tooltip: '云端画师库 (Cloudflare R2)',
+            onPressed: widget.onOpenCloudArtistGallery,
           ),
         GalleryLibraryAction(
           icon: Icons.refresh,

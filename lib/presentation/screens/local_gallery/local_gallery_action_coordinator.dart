@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as path;
 
+import '../../../core/cloud_sync/cloud_artist_gallery_service.dart';
 import '../../../core/mosaic/mosaic_derivative_registry.dart';
 import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/agent/resources/agent_chat_resource_reference.dart';
@@ -54,6 +55,7 @@ import '../../utils/precise_ref_library_import_helper.dart';
 import '../../adaptive/adaptive_presenter.dart';
 import '../../widgets/bulk_metadata_edit_dialog.dart';
 import '../../widgets/gallery/album_select_dialog.dart';
+import '../../widgets/gallery/cloud_artist_gallery_dialog.dart';
 import '../../widgets/common/app_toast.dart';
 import '../../widgets/common/image_detail/components/prompt_copy_dialog.dart';
 import '../../widgets/common/precise_reference_type_dialog.dart';
@@ -546,6 +548,8 @@ class LocalGalleryActionCoordinator {
         await _sendToPreciseReference(record);
       case LocalImageContextAction.saveToPreciseRefLibrary:
         await _saveToPreciseRefLibrary(record);
+      case LocalImageContextAction.uploadToCloudArtistGallery:
+        await _uploadToCloudArtistGallery(record);
       case LocalImageContextAction.sendToKrita:
         await _sendToKrita(record);
       case LocalImageContextAction.upscale:
@@ -580,6 +584,40 @@ class LocalGalleryActionCoordinator {
         await _openFileInFolder(record.path);
       case LocalImageContextAction.delete:
         await confirmDeleteImage(record);
+    }
+  }
+
+  Future<void> _uploadToCloudArtistGallery(LocalImageRecord record) async {
+    final service = CloudArtistGalleryService.instance;
+    final config = await service.loadConfig();
+    final context = _context();
+    if (!context.mounted) return;
+
+    if (!config.isConfigured) {
+      AppToast.warning(context, '请先配置云端画师库 Worker 地址与密码');
+      await showCloudArtistGalleryDialog(context);
+      return;
+    }
+
+    final file = File(record.path);
+    final fileName = path.basename(record.path);
+    final progress = AppToast.showProgress(
+      context,
+      '正在上传到云端画师库...',
+      subtitle: fileName,
+    );
+
+    try {
+      await service.uploadFile(file);
+      progress.complete(message: '已上传到云端画师库: $fileName');
+    } catch (e, stackTrace) {
+      AppLogger.e(
+        'Failed to upload image to cloud artist gallery',
+        e,
+        stackTrace,
+        'LocalGalleryActionCoordinator',
+      );
+      progress.fail(message: '上传失败: ${service.formatError(e)}');
     }
   }
 

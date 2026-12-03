@@ -26,6 +26,7 @@ enum ImageCardActionId {
   vibeTransfer,
   preciseReference,
   saveToPreciseRefLibrary,
+  uploadToCloudArtistGallery,
   editImage,
   inpaint,
   generateVariations,
@@ -112,6 +113,7 @@ class ImageCardAction {
         ImageCardActionId.saveAs ||
         ImageCardActionId.saveToLibrary ||
         ImageCardActionId.saveToPreciseRefLibrary ||
+        ImageCardActionId.uploadToCloudArtistGallery ||
         ImageCardActionId.favorite ||
         ImageCardActionId.export ||
         ImageCardActionId.classify ||

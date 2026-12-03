@@ -50,6 +50,7 @@ class ImageSendActionDispatcher {
         case LocalImageContextAction.moveToCategory:
         case LocalImageContextAction.addToAlbum:
         case LocalImageContextAction.removeFromAlbum:
+        case LocalImageContextAction.uploadToCloudArtistGallery:
           return;
         case LocalImageContextAction.sendToTextToImage:
         case LocalImageContextAction.importMetadata:
