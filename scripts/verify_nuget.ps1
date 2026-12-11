@@ -16,3 +16,20 @@ if ($LASTEXITCODE -ne 0) {
 
 $versionLine = $helpOutput | Select-Object -First 1
 Write-Host "NuGet CLI ready: $versionLine ($($nuget.Source))"
+
+# Cached CMakeCache.txt from an earlier CI run can pin an older hostedtoolcache
+# nuget.exe path that no longer exists after NuGet/setup-nuget upgrades.
+$cmakeCachePath = 'build/windows/x64/CMakeCache.txt'
+if (Test-Path $cmakeCachePath) {
+  $staleNuget = Select-String -Path $cmakeCachePath -Pattern '=([^\r\n]*nuget\.exe)$' -CaseSensitive:$false |
+    ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() } |
+    Where-Object { $_ -and -not (Test-Path $_) } |
+    Select-Object -First 1
+  if ($staleNuget) {
+    Write-Host "Stale CMake NuGet path detected ($staleNuget); clearing CMake cache for clean reconfigure..."
+    Remove-Item -Force $cmakeCachePath
+    if (Test-Path 'build/windows/x64/CMakeFiles') {
+      Remove-Item -Recurse -Force 'build/windows/x64/CMakeFiles'
+    }
+  }
+}

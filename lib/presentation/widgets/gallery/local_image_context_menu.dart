@@ -142,17 +142,17 @@ class LocalImageContextMenu {
         icon: Icons.photo_album_outlined,
         label: context.l10n.localGallery_addToAlbum,
       ),
-      action(
-        value: LocalImageContextAction.uploadToCloudArtistGallery,
-        icon: Icons.cloud_upload_outlined,
-        label: '上传到云端画师库',
-      ),
       if (inAlbum)
         action(
           value: LocalImageContextAction.removeFromAlbum,
           icon: Icons.playlist_remove,
           label: context.l10n.localGallery_removeFromAlbum,
         ),
+      action(
+        value: LocalImageContextAction.uploadToCloudArtistGallery,
+        icon: Icons.cloud_upload_outlined,
+        label: '上传到云端画师库',
+      ),
       if (watermarkEnabled)
         action(
           value: LocalImageContextAction.createWatermark,

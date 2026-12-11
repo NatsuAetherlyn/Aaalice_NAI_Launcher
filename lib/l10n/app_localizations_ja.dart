@@ -16197,8 +16197,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settings_saveFormat => '保存形式';
 
   @override
-  String get settings_saveFormatPngSummary =>
-      'PNG · ロスレス（透過と完全なメタデータを保持）';
+  String get settings_saveFormatPngSummary => 'PNG · ロスレス（透過と完全なメタデータを保持）';
 
   @override
   String settings_saveFormatJpgSummary(
