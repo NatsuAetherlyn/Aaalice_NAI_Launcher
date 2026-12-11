@@ -563,6 +563,7 @@ class LocalGalleryActionCoordinator {
           ref: _ref,
           action: request.action,
           fileName: path.basename(record.path),
+          sourcePath: record.path,
           loadBytes: () => File(record.path).readAsBytes(),
         );
       case LocalImageContextAction.shareToDiscord:

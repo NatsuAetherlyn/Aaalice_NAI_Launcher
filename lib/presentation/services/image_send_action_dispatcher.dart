@@ -40,6 +40,7 @@ class ImageSendActionDispatcher {
     required LocalImageContextAction action,
     required String fileName,
     required Future<Uint8List> Function() loadBytes,
+    String? sourcePath,
   }) async {
     try {
       final bytes = await loadBytes();
@@ -95,7 +96,12 @@ class ImageSendActionDispatcher {
           context.go(AppRoutes.home);
           AppToast.info(context, context.l10n.gallery_upscalePanelLoaded);
         case LocalImageContextAction.dlssEnhance:
-          await showDlssEnhancement(context, bytes);
+          await showDlssEnhancement(
+            context,
+            bytes,
+            sourceFileName: fileName,
+            sourcePath: sourcePath,
+          );
         case LocalImageContextAction.shareToDiscord:
           await _shareToDiscord(context, ref, bytes, fileName);
         case LocalImageContextAction.createWatermark:

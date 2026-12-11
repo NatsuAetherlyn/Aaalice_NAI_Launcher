@@ -3,8 +3,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../core/save_format/image_save_scene_rule.dart';
+import '../../../core/save_naming/save_name_context.dart';
+import '../../../core/utils/image_save_utils.dart';
 import '../../../core/utils/localization_extension.dart';
 import '../../../data/services/dlss/dlss_options.dart';
 import '../../adaptive/adaptive_presenter.dart';
@@ -14,35 +17,47 @@ import '../../providers/image_save_settings_provider.dart';
 import '../../widgets/common/app_toast.dart';
 import '../../widgets/common/image_comparison_view.dart';
 import '../../adaptive/window_size_class.dart';
+import '../mosaic/mosaic_editor_launcher.dart';
 import '../settings/widgets/save_format/save_format_messages.dart';
 import '../settings/widgets/save_format/save_scene_rule_form.dart';
+import '../watermark/watermark_editor_launcher.dart';
 import 'dlss_error_view.dart';
 import 'dlss_preset_editor.dart';
 import '../settings/settings_screen.dart';
 import '../settings/settings_section.dart';
 import 'dlss_environment_card.dart';
 
-Future<void> showDlssEnhancement(BuildContext context, Uint8List bytes) =>
-    AdaptivePresenter.showForm<void>(
-      context: context,
-      title: context.l10n.dlss_title,
-      dialogWidth: 1200,
-      expandCompact: true,
-      barrierDismissible: false,
-      builder: (context, scrollController) => DlssEnhancementPanel(
-        source: bytes,
-        scrollController: scrollController,
-      ),
-    );
+Future<void> showDlssEnhancement(
+  BuildContext context,
+  Uint8List bytes, {
+  String? sourceFileName,
+  String? sourcePath,
+}) => AdaptivePresenter.showForm<void>(
+  context: context,
+  title: context.l10n.dlss_title,
+  dialogWidth: 1200,
+  expandCompact: true,
+  barrierDismissible: false,
+  builder: (context, scrollController) => DlssEnhancementPanel(
+    source: bytes,
+    scrollController: scrollController,
+    sourceFileName: sourceFileName,
+    sourcePath: sourcePath,
+  ),
+);
 
 class DlssEnhancementPanel extends ConsumerStatefulWidget {
   const DlssEnhancementPanel({
     super.key,
     required this.source,
     required this.scrollController,
+    this.sourceFileName,
+    this.sourcePath,
   });
   final Uint8List source;
   final ScrollController scrollController;
+  final String? sourceFileName;
+  final String? sourcePath;
   @override
   ConsumerState<DlssEnhancementPanel> createState() =>
       _DlssEnhancementPanelState();
@@ -52,9 +67,11 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
   late DlssOptions _options;
   late final DlssController _controller;
   Uint8List? _result;
+  String? _savedPath;
   bool _running = false;
   bool _finalizing = false;
   bool _saving = false;
+  bool _openingDerivative = false;
   Object? _error;
   bool _saveError = false;
   ImageSaveSceneRule? _sceneRuleOverride;
@@ -85,6 +102,7 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
       _finalizing = false;
       _saveError = false;
       _error = null;
+      _savedPath = null;
     });
     _cancelled = Completer<void>();
     try {
@@ -101,6 +119,67 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
       if (mounted) setState(() => _error = error);
     } finally {
       if (mounted) setState(() => _running = false);
+    }
+  }
+
+  String? get _effectiveSourcePath {
+    final saved = _savedPath;
+    if (saved != null && saved.isNotEmpty) return saved;
+    final source = widget.sourcePath;
+    if (source != null && source.isNotEmpty) return source;
+    return null;
+  }
+
+  Future<String> _resolveDerivativeFileName(
+    Uint8List bytes, {
+    String? preferredPath,
+  }) async {
+    if (preferredPath != null && preferredPath.isNotEmpty) {
+      final base = p.basename(preferredPath);
+      if (base.isNotEmpty) return base;
+    }
+    final explicit = widget.sourceFileName?.trim();
+    if (explicit != null && explicit.isNotEmpty) return explicit;
+    try {
+      final naming = ref.read(imageSaveSettingsNotifierProvider).naming;
+      return await ImageSaveUtils.galleryFileName(
+        bytes: bytes,
+        naming: naming,
+        context: SaveNameContext(createdAt: DateTime.now()),
+      );
+    } catch (_) {
+      return 'dlss_enhanced.png';
+    }
+  }
+
+  Future<void> _openDerivativeEditor({required bool mosaic}) async {
+    final bytes = _result;
+    if (bytes == null || _running || _saving || _openingDerivative) return;
+    setState(() => _openingDerivative = true);
+    try {
+      final effectiveSourcePath = _effectiveSourcePath;
+      final fileName = await _resolveDerivativeFileName(
+        bytes,
+        preferredPath: effectiveSourcePath,
+      );
+      if (!mounted) return;
+      if (mosaic) {
+        await MosaicEditorLauncher.open(
+          context: context,
+          sourceBytes: bytes,
+          sourceFileName: fileName,
+          sourcePath: effectiveSourcePath,
+        );
+      } else {
+        await WatermarkEditorLauncher.open(
+          context: context,
+          sourceBytes: bytes,
+          sourceFileName: fileName,
+          sourcePath: effectiveSourcePath,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingDerivative = false);
     }
   }
 
@@ -163,6 +242,7 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
           );
         });
       } else {
+        _savedPath = path;
         AppToast.success(context, '${context.l10n.common_success}\n$path');
       }
     } catch (error) {
@@ -275,6 +355,8 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
     final effectiveRule =
         _sceneRuleOverride ?? saveSettings.ruleFor(ImageSaveScene.dlss);
     final preserveMetadata = !effectiveRule.stripMetadata;
+    final canExport =
+        _result != null && !_running && !_saving && !_openingDerivative;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -305,7 +387,7 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
         SaveSceneFormatRow(
           key: const ValueKey('dlss-output-format-row'),
           compact: true,
-          enabled: !_running && !_saving,
+          enabled: !_running && !_saving && !_openingDerivative,
           title: l10n.settings_saveFormatSceneOutputTile,
           summary: l10n.saveSceneRuleSummary(
             effectiveRule,
@@ -318,21 +400,26 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
         const SizedBox(height: 12),
         FilledButton.icon(
           key: const Key('dlss-run'),
-          onPressed: _running || !state.enabled ? null : _run,
+          onPressed: _running || _openingDerivative || !state.enabled
+              ? null
+              : _run,
           icon: const Icon(Icons.tonality_outlined),
           label: Text(l10n.dlss_run),
         ),
         const SizedBox(height: 8),
         TextButton.icon(
           key: const Key('dlss-save-copy'),
-          onPressed: _result == null || _running || _saving ? null : _save,
+          onPressed: canExport ? _save : null,
           icon: const Icon(Icons.save_alt),
           label: Text(l10n.dlss_saveCopy),
         ),
+        const SizedBox(height: 4),
+        _derivativeActions(canExport: canExport),
+        const SizedBox(height: 4),
         if (_running)
           TextButton(onPressed: _cancel, child: Text(l10n.common_cancel)),
         TextButton(
-          onPressed: _running
+          onPressed: _running || _openingDerivative
               ? null
               : () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -345,6 +432,53 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
           child: Text(l10n.dlss_runtime),
         ),
       ],
+    );
+  }
+
+  Widget _derivativeActions({required bool canExport}) {
+    final l10n = context.l10n;
+    final buttonStyle = OutlinedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    );
+    final watermarkButton = OutlinedButton.icon(
+      key: const Key('dlss-create-watermark'),
+      style: buttonStyle,
+      onPressed: canExport ? () => _openDerivativeEditor(mosaic: false) : null,
+      icon: const Icon(Icons.branding_watermark_outlined, size: 18),
+      label: Text(l10n.watermark_actionCreate),
+    );
+    final mosaicButton = OutlinedButton.icon(
+      key: const Key('dlss-create-mosaic'),
+      style: buttonStyle,
+      onPressed: canExport ? () => _openDerivativeEditor(mosaic: true) : null,
+      icon: const Icon(Icons.grid_on_rounded, size: 18),
+      label: Text(l10n.mosaic_actionCreate),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final sideBySide = constraints.maxWidth >= 360 && textScale <= 1.25;
+        if (sideBySide) {
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: watermarkButton),
+                const SizedBox(width: 8),
+                Expanded(child: mosaicButton),
+              ],
+            ),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            watermarkButton,
+            const SizedBox(height: 8),
+            mosaicButton,
+          ],
+        );
+      },
     );
   }
 }

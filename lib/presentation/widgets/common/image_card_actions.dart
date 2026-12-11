@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../core/mosaic/mosaic_derivative_registry.dart';
 import '../../../core/platform/platform_capabilities.dart';
@@ -296,11 +297,15 @@ class ImageCardActionCoordinator {
   Future<void> openDlss() async {
     try {
       final path = _data.sourceFilePath;
-      final bytes = path == null || path.isEmpty
-          ? _data.imageBytes
-          : await File(path).readAsBytes();
+      final hasPath = path != null && path.isNotEmpty;
+      final bytes = hasPath ? await File(path).readAsBytes() : _data.imageBytes;
       if (bytes != null && context.mounted) {
-        await showDlssEnhancement(context, bytes);
+        await showDlssEnhancement(
+          context,
+          bytes,
+          sourceFileName: hasPath ? p.basename(path) : null,
+          sourcePath: hasPath ? path : null,
+        );
       }
     } catch (error) {
       if (context.mounted) {

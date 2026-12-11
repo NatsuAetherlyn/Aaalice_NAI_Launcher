@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../core/utils/localization_extension.dart';
 import '../../providers/dlss_provider.dart';
@@ -56,7 +57,14 @@ class DlssMaintenanceCard extends StatelessWidget {
       final path = result?.files.single.path;
       if (path == null) return;
       final bytes = await File(path).readAsBytes();
-      if (context.mounted) await showDlssEnhancement(context, bytes);
+      if (context.mounted) {
+        await showDlssEnhancement(
+          context,
+          bytes,
+          sourceFileName: p.basename(path),
+          sourcePath: path,
+        );
+      }
     } catch (error) {
       if (context.mounted) AppToast.error(context, error.toString());
     }

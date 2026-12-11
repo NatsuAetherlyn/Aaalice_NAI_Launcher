@@ -115,6 +115,7 @@ Future<void> _showAgentChatImageSendMenu({
   required Offset position,
   required String fileName,
   required Future<List<int>> Function() loadBytes,
+  String? sourcePath,
 }) async {
   var isKritaConnected = false;
   try {
@@ -143,6 +144,7 @@ Future<void> _showAgentChatImageSendMenu({
         ref: ref,
         action: action,
         fileName: fileName,
+        sourcePath: sourcePath,
         loadBytes: () async => Uint8List.fromList(await loadBytes()),
       ),
     ),
@@ -227,6 +229,7 @@ class _AgentChatToolResultFileImageState
         ref: ref,
         position: details.globalPosition,
         fileName: widget.path.split(RegExp(r'[/\\]')).last,
+        sourcePath: widget.path,
         loadBytes: () => File(widget.path).readAsBytes(),
       ),
     );

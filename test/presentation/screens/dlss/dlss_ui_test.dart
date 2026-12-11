@@ -26,9 +26,11 @@ import 'package:nai_launcher/presentation/screens/dlss/dlss_enhancement_panel.da
 import 'package:nai_launcher/presentation/screens/dlss/dlss_settings_section.dart';
 import 'package:nai_launcher/presentation/screens/dlss/dlss_options_editor.dart';
 import 'package:nai_launcher/presentation/screens/dlss/dlss_preset_editor.dart';
+import 'package:nai_launcher/presentation/screens/mosaic/mosaic_editor_screen.dart';
 import 'package:nai_launcher/presentation/screens/settings/sections/generation_settings_section.dart';
 import 'package:nai_launcher/presentation/screens/settings/sections/integrations_settings_section.dart';
 import 'package:nai_launcher/presentation/screens/settings/widgets/settings_card.dart';
+import 'package:nai_launcher/presentation/screens/watermark/watermark_editor_screen.dart';
 import 'package:nai_launcher/presentation/widgets/gallery/local_image_context_menu.dart';
 
 void main() {
@@ -534,6 +536,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.getCenter(line).dx, greaterThan(before));
         await tester.ensureVisible(find.byKey(const Key('dlss-save-copy')));
+        await tester.ensureVisible(
+          find.byKey(const Key('dlss-create-watermark')),
+        );
+        await tester.ensureVisible(find.byKey(const Key('dlss-create-mosaic')));
         expect(tester.takeException(), isNull);
       });
     }
@@ -720,6 +726,136 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'enhanced results open watermark and mosaic editors directly without saving',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 850));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final controller = _Controller();
+      final registrar = _Registrar()
+        ..savedPath = '/gallery/2026-09-06/12-00-00-42.png';
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final source = Uint8List.fromList(
+        img.encodePng(img.Image(width: 16, height: 16)),
+      );
+      await tester.pumpWidget(
+        _app(
+          controller,
+          Scaffold(
+            body: DlssEnhancementPanel(
+              source: source,
+              scrollController: scroll,
+              sourceFileName: 'portrait.png',
+              sourcePath: '/gallery/portrait.png',
+            ),
+          ),
+          overrides: [
+            imageGenerationNotifierProvider.overrideWith(() => registrar),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final watermarkButton = find.byKey(const Key('dlss-create-watermark'));
+      final mosaicButton = find.byKey(const Key('dlss-create-mosaic'));
+      expect(
+        tester.widget<OutlinedButton>(watermarkButton).onPressed,
+        isNull,
+      );
+      expect(tester.widget<OutlinedButton>(mosaicButton).onPressed, isNull);
+
+      await tester.ensureVisible(find.byKey(const Key('dlss-run')));
+      await tester.tap(find.byKey(const Key('dlss-run')));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<OutlinedButton>(watermarkButton).onPressed,
+        isNotNull,
+      );
+      expect(
+        tester.widget<OutlinedButton>(mosaicButton).onPressed,
+        isNotNull,
+      );
+
+      await tester.ensureVisible(watermarkButton);
+      await tester.tap(watermarkButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final watermarkEditor = tester.widget<WatermarkEditorScreen>(
+        find.byType(WatermarkEditorScreen),
+      );
+      expect(watermarkEditor.sourceBytes, same(controller.outputs.single));
+      expect(watermarkEditor.sourceFileName, 'portrait.png');
+      expect(watermarkEditor.sourcePath, '/gallery/portrait.png');
+      expect(registrar.results, isEmpty);
+      expect(tester.takeException(), isNull);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 5),
+      );
+      expect(find.byType(WatermarkEditorScreen), findsNothing);
+
+      await tester.ensureVisible(mosaicButton);
+      await tester.tap(mosaicButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final mosaicEditor = tester.widget<MosaicEditorScreen>(
+        find.byType(MosaicEditorScreen),
+      );
+      expect(mosaicEditor.sourceBytes, same(controller.outputs.single));
+      expect(mosaicEditor.sourceFileName, 'portrait.png');
+      expect(mosaicEditor.sourcePath, '/gallery/portrait.png');
+      expect(registrar.results, isEmpty);
+      expect(tester.takeException(), isNull);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 5),
+      );
+      expect(find.byType(MosaicEditorScreen), findsNothing);
+
+      await tester.ensureVisible(find.byKey(const Key('dlss-save-copy')));
+      await tester.tap(find.byKey(const Key('dlss-save-copy')));
+      await tester.pumpAndSettle();
+      expect(registrar.results, hasLength(1));
+      // Drain the save-success toast before tapping the next button.
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(watermarkButton);
+      await tester.tap(watermarkButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final savedWatermarkEditor = tester.widget<WatermarkEditorScreen>(
+        find.byType(WatermarkEditorScreen),
+      );
+      expect(savedWatermarkEditor.sourceBytes, same(controller.outputs.single));
+      expect(savedWatermarkEditor.sourceFileName, '12-00-00-42.png');
+      expect(
+        savedWatermarkEditor.sourcePath,
+        '/gallery/2026-09-06/12-00-00-42.png',
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 5),
+      );
+      expect(find.byType(WatermarkEditorScreen), findsNothing);
+    },
+  );
 
   testWidgets(
     'an enhanced result that could not be written shows the failure',
