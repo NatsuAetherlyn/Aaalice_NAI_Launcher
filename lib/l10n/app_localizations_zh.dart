@@ -15994,6 +15994,65 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get saveFormat_continueExport => '选择保存位置…';
+
+  @override
+  String get settings_saveFormatPreserveMetadata => '保留生成元数据';
+
+  @override
+  String get settings_saveFormatPreserveMetadataSubtitle =>
+      '关闭后无论输出 PNG 还是 JPG，都会彻底清除文本块、隐写通道与 EXIF 元数据（适合发社媒）。';
+
+  @override
+  String get settings_saveFormatSceneRules => '分场景保存规则';
+
+  @override
+  String get settings_saveFormatSceneRulesSubtitle =>
+      '为 DLSSNR 增强、水印、打码和放大分别指定输出格式与是否清除元数据';
+
+  @override
+  String get settings_saveFormatFollowDefault => '跟随默认';
+
+  @override
+  String settings_saveFormatFollowDefaultHint(String summary) {
+    return '当前跟随默认保存格式：$summary';
+  }
+
+  @override
+  String get settings_saveFormatSceneDlss => 'DLSSNR 图像增强';
+
+  @override
+  String get settings_saveFormatSceneWatermark => '水印副本';
+
+  @override
+  String get settings_saveFormatSceneMosaic => '打码 / 遮罩副本';
+
+  @override
+  String get settings_saveFormatSceneUpscale => '图像放大';
+
+  @override
+  String get settings_saveFormatSceneOutputTile => '保存格式与元数据';
+
+  @override
+  String get settings_saveFormatCopyOutputTile => '副本保存格式';
+
+  @override
+  String get settings_saveFormatRememberSceneDefault => '同时设为该功能的默认输出规则';
+
+  @override
+  String settings_saveFormatSceneSummary(String format, String metadata) {
+    return '$format · $metadata';
+  }
+
+  @override
+  String settings_saveFormatSceneFollowSummary(String format, String metadata) {
+    return '跟随默认（$format） · $metadata';
+  }
+
+  @override
+  String get settings_saveFormatMetadataKept => '保留元数据';
+
+  @override
+  String get settings_saveFormatMetadataCleared => '清除元数据';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -31989,4 +32048,63 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get saveFormat_continueExport => '選擇儲存位置…';
+
+  @override
+  String get settings_saveFormatPreserveMetadata => '保留生成中繼資料';
+
+  @override
+  String get settings_saveFormatPreserveMetadataSubtitle =>
+      '關閉後無論輸出 PNG 還是 JPG，都會徹底清除文字區塊、隱寫通道與 EXIF 中繼資料（適合分享社群）。';
+
+  @override
+  String get settings_saveFormatSceneRules => '分場景儲存規則';
+
+  @override
+  String get settings_saveFormatSceneRulesSubtitle =>
+      '為 DLSSNR 增強、浮水印、打碼與放大分別指定輸出格式及是否清除中繼資料';
+
+  @override
+  String get settings_saveFormatFollowDefault => '跟隨預設';
+
+  @override
+  String settings_saveFormatFollowDefaultHint(String summary) {
+    return '目前跟隨預設儲存格式：$summary';
+  }
+
+  @override
+  String get settings_saveFormatSceneDlss => 'DLSSNR 影像增強';
+
+  @override
+  String get settings_saveFormatSceneWatermark => '浮水印副本';
+
+  @override
+  String get settings_saveFormatSceneMosaic => '打碼 / 遮罩副本';
+
+  @override
+  String get settings_saveFormatSceneUpscale => '影像放大';
+
+  @override
+  String get settings_saveFormatSceneOutputTile => '儲存格式與中繼資料';
+
+  @override
+  String get settings_saveFormatCopyOutputTile => '副本儲存格式';
+
+  @override
+  String get settings_saveFormatRememberSceneDefault => '同時設為此功能的預設輸出規則';
+
+  @override
+  String settings_saveFormatSceneSummary(String format, String metadata) {
+    return '$format · $metadata';
+  }
+
+  @override
+  String settings_saveFormatSceneFollowSummary(String format, String metadata) {
+    return '跟隨預設（$format） · $metadata';
+  }
+
+  @override
+  String get settings_saveFormatMetadataKept => '保留中繼資料';
+
+  @override
+  String get settings_saveFormatMetadataCleared => '清除中繼資料';
 }

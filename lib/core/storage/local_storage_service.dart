@@ -6,6 +6,7 @@ import '../constants/model_capabilities.dart';
 import '../constants/storage_keys.dart';
 import '../enums/image_model_mode.dart';
 import '../save_format/image_save_format.dart';
+import '../save_format/image_save_scene_rule.dart';
 import '../save_naming/image_save_naming.dart';
 
 part 'local_storage_service.g.dart';
@@ -345,6 +346,35 @@ class LocalStorageService {
       StorageKeys.imageSaveJpegEmbedMetadata,
       config.jpegEmbedMetadata,
     );
+  }
+
+  static String _storageKeyForSaveScene(ImageSaveScene scene) {
+    return switch (scene) {
+      ImageSaveScene.dlss => StorageKeys.imageSaveRuleDlss,
+      ImageSaveScene.watermark => StorageKeys.imageSaveRuleWatermark,
+      ImageSaveScene.mosaic => StorageKeys.imageSaveRuleMosaic,
+      ImageSaveScene.upscale => StorageKeys.imageSaveRuleUpscale,
+    };
+  }
+
+  /// 获取单个场景（DLSSNR/水印/打码/放大）的独立保存格式与元数据规则。
+  ImageSaveSceneRule getImageSaveSceneRule(ImageSaveScene scene) {
+    final raw = getSetting<String>(_storageKeyForSaveScene(scene));
+    return ImageSaveSceneRule.decode(raw);
+  }
+
+  Map<ImageSaveScene, ImageSaveSceneRule> getImageSaveSceneRules() {
+    return {
+      for (final scene in ImageSaveScene.values)
+        scene: getImageSaveSceneRule(scene),
+    };
+  }
+
+  Future<void> setImageSaveSceneRule(
+    ImageSaveScene scene,
+    ImageSaveSceneRule rule,
+  ) async {
+    await setSetting(_storageKeyForSaveScene(scene), rule.encode());
   }
 
   /// 获取透明图像的 Alpha 模式（true=Straight，false=Premultiplied）。

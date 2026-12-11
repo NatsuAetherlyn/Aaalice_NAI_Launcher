@@ -4,14 +4,18 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/save_format/image_save_scene_rule.dart';
 import '../../../core/utils/localization_extension.dart';
 import '../../../data/services/dlss/dlss_options.dart';
 import '../../adaptive/adaptive_presenter.dart';
 import '../../providers/dlss_provider.dart';
 import '../../providers/generation/derivative_image_adopter.dart';
+import '../../providers/image_save_settings_provider.dart';
 import '../../widgets/common/app_toast.dart';
 import '../../widgets/common/image_comparison_view.dart';
 import '../../adaptive/window_size_class.dart';
+import '../settings/widgets/save_format/save_format_messages.dart';
+import '../settings/widgets/save_format/save_scene_rule_form.dart';
 import 'dlss_error_view.dart';
 import 'dlss_preset_editor.dart';
 import '../settings/settings_screen.dart';
@@ -53,6 +57,7 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
   bool _saving = false;
   Object? _error;
   bool _saveError = false;
+  ImageSaveSceneRule? _sceneRuleOverride;
   final _comparisonKey = GlobalKey();
   Completer<void>? _cancelled;
 
@@ -99,6 +104,33 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
     }
   }
 
+  Future<void> _editSaveRule() async {
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final current =
+        _sceneRuleOverride ?? saveSettings.ruleFor(ImageSaveScene.dlss);
+    final choice = await showSaveSceneRuleForm(
+      context,
+      scene: ImageSaveScene.dlss,
+      initialRule: current,
+      defaultConfig: saveSettings.formatConfig,
+      initialPreserveMetadata: !current.stripMetadata,
+      showSaveAsDefaultOption: true,
+      initialSaveAsDefault: true,
+    );
+    if (choice == null || !mounted) return;
+    final nextRule = choice.rule.copyWith(
+      stripMetadata: !choice.preserveMetadata,
+    );
+    if (choice.saveAsDefault) {
+      await ref
+          .read(imageSaveSettingsNotifierProvider.notifier)
+          .setSceneRule(ImageSaveScene.dlss, nextRule);
+      if (mounted) setState(() => _sceneRuleOverride = null);
+    } else {
+      setState(() => _sceneRuleOverride = nextRule);
+    }
+  }
+
   Future<void> _save() async {
     final bytes = _result;
     if (bytes == null) return;
@@ -108,9 +140,20 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
       _error = null;
     });
     try {
+      final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+      final effectiveRule =
+          _sceneRuleOverride ?? saveSettings.ruleFor(ImageSaveScene.dlss);
+      final formatOverride = effectiveRule.isDefault
+          ? null
+          : effectiveRule.resolveFormat(saveSettings.formatConfig);
       final adopted = await ref
           .read(derivativeImageAdopterProvider)
-          .adopt(result: bytes, source: widget.source);
+          .adopt(
+            result: bytes,
+            source: widget.source,
+            formatConfigOverride: formatOverride,
+            stripMetadata: effectiveRule.stripMetadata,
+          );
       final path = adopted?.filePath;
       if (!mounted) return;
       if (path == null) {
@@ -228,6 +271,10 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
 
   Widget _controls(DlssController state) {
     final l10n = context.l10n;
+    final saveSettings = ref.watch(imageSaveSettingsNotifierProvider);
+    final effectiveRule =
+        _sceneRuleOverride ?? saveSettings.ruleFor(ImageSaveScene.dlss);
+    final preserveMetadata = !effectiveRule.stripMetadata;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -255,6 +302,20 @@ class _DlssEnhancementPanelState extends ConsumerState<DlssEnhancementPanel> {
           Text(_finalizing ? l10n.dlss_finalizing : l10n.dlss_running),
         ],
         const SizedBox(height: 16),
+        SaveSceneFormatRow(
+          key: const ValueKey('dlss-output-format-row'),
+          compact: true,
+          enabled: !_running && !_saving,
+          title: l10n.settings_saveFormatSceneOutputTile,
+          summary: l10n.saveSceneRuleSummary(
+            effectiveRule,
+            defaultConfig: saveSettings.formatConfig,
+            preserveMetadata: preserveMetadata,
+          ),
+          preserveMetadata: preserveMetadata,
+          onTap: _editSaveRule,
+        ),
+        const SizedBox(height: 12),
         FilledButton.icon(
           key: const Key('dlss-run'),
           onPressed: _running || !state.enabled ? null : _run,

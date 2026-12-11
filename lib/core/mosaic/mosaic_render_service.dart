@@ -6,6 +6,8 @@ import '../../data/models/mosaic/mosaic_settings.dart';
 import '../derivatives/derivative_metadata_transfer.dart';
 import '../derivatives/derivative_registry.dart';
 import '../derivatives/derivative_render.dart';
+import '../save_format/image_save_encoder.dart';
+import '../save_format/image_save_format.dart';
 import '../utils/image_share_sanitizer.dart';
 
 class MosaicRenderException implements Exception {
@@ -25,6 +27,7 @@ class MosaicRenderRequest {
     required this.regions,
     required this.preserveMetadata,
     this.sourceFileName = 'image.png',
+    this.formatConfig = ImageSaveFormatConfig.standard,
   });
 
   final Uint8List sourceBytes;
@@ -32,6 +35,7 @@ class MosaicRenderRequest {
   final List<MosaicRegion> regions;
   final bool preserveMetadata;
   final String sourceFileName;
+  final ImageSaveFormatConfig formatConfig;
 }
 
 class MosaicRenderResult implements DerivativeRenderedCopy {
@@ -304,9 +308,23 @@ class MosaicRenderService {
       }
       token.throwIfCancelled();
 
+      if (!request.formatConfig.isPng) {
+        outputBytes = await ImageSaveEncoder.encode(
+          sourceBytes: outputBytes,
+          config: request.formatConfig.copyWith(
+            jpegEmbedMetadata: request.preserveMetadata,
+          ),
+          stripMetadata: !request.preserveMetadata,
+        );
+        token.throwIfCancelled();
+      }
+
       return MosaicRenderResult(
         bytes: outputBytes,
-        fileName: DerivativeKind.mosaic.outputFileName(request.sourceFileName),
+        fileName: DerivativeKind.mosaic.outputFileName(
+          request.sourceFileName,
+          extension: request.formatConfig.extension,
+        ),
         width: width,
         height: height,
         metadataPreserved: metadataPreserved,

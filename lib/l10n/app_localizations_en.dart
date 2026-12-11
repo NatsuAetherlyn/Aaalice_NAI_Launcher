@@ -16739,4 +16739,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveFormat_continueExport => 'Choose location…';
+
+  @override
+  String get settings_saveFormatPreserveMetadata =>
+      'Preserve generation metadata';
+
+  @override
+  String get settings_saveFormatPreserveMetadataSubtitle =>
+      'When off, strips PNG chunks, stealth alpha, and JPEG EXIF before saving (ideal for social media).';
+
+  @override
+  String get settings_saveFormatSceneRules => 'Per-action output rules';
+
+  @override
+  String get settings_saveFormatSceneRulesSubtitle =>
+      'Override output format and metadata policy for DLSSNR, watermarks, redaction, and upscaling';
+
+  @override
+  String get settings_saveFormatFollowDefault => 'Follow default';
+
+  @override
+  String settings_saveFormatFollowDefaultHint(String summary) {
+    return 'Currently follows default save format: $summary';
+  }
+
+  @override
+  String get settings_saveFormatSceneDlss => 'DLSSNR enhancement';
+
+  @override
+  String get settings_saveFormatSceneWatermark => 'Watermarked copy';
+
+  @override
+  String get settings_saveFormatSceneMosaic => 'Redacted copy';
+
+  @override
+  String get settings_saveFormatSceneUpscale => 'Image upscale';
+
+  @override
+  String get settings_saveFormatSceneOutputTile => 'Output format & metadata';
+
+  @override
+  String get settings_saveFormatCopyOutputTile => 'Copy output format';
+
+  @override
+  String get settings_saveFormatRememberSceneDefault =>
+      'Also save as default for this feature';
+
+  @override
+  String settings_saveFormatSceneSummary(String format, String metadata) {
+    return '$format · $metadata';
+  }
+
+  @override
+  String settings_saveFormatSceneFollowSummary(String format, String metadata) {
+    return 'Follow default ($format) · $metadata';
+  }
+
+  @override
+  String get settings_saveFormatMetadataKept => 'Keep metadata';
+
+  @override
+  String get settings_saveFormatMetadataCleared => 'Strip metadata';
 }

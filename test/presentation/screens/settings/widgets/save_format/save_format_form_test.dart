@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/save_format/image_save_format.dart';
+import 'package:nai_launcher/core/save_format/image_save_scene_rule.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/l10n/app_localizations.dart';
 import 'package:nai_launcher/presentation/screens/settings/widgets/save_format/save_format_form.dart';
 import 'package:nai_launcher/presentation/screens/settings/widgets/save_format/save_format_tile.dart';
+import 'package:nai_launcher/presentation/screens/settings/widgets/save_format/save_scene_rule_form.dart';
 
 import '../../../../../helpers/memory_local_storage.dart';
 import '../../../../../helpers/reachability_expectations.dart';
@@ -196,4 +198,60 @@ void main() {
       await tester.pumpAndSettle();
     }
   });
+
+  testWidgets(
+    'scene rule form supports Follow default / PNG / JPG and strip metadata',
+    (tester) async {
+      ImageSaveSceneRuleChoice? choice;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () async {
+                  choice = await showSaveSceneRuleForm(
+                    context,
+                    scene: ImageSaveScene.dlss,
+                    initialRule: ImageSaveSceneRule.followDefault,
+                    defaultConfig: ImageSaveFormatConfig.standard,
+                    initialPreserveMetadata: true,
+                    showSaveAsDefaultOption: true,
+                    initialSaveAsDefault: true,
+                  );
+                },
+                child: const Text('OpenScene'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('OpenScene'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('JPG'));
+      await tester.pumpAndSettle();
+      expect(_key('save-format-jpeg-section'), findsOneWidget);
+
+      await _reveal(
+        tester,
+        _key('save-format-preserve-metadata-switch'),
+        scrollView: 'save-scene-rule-form-scroll',
+      );
+      await tester.tap(_key('save-format-preserve-metadata-switch'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(_key('save-scene-save-button'));
+      await tester.pumpAndSettle();
+
+      expect(choice, isNotNull);
+      expect(choice!.rule.formatOverride?.format, ImageSaveFileFormat.jpg);
+      expect(choice!.rule.stripMetadata, isTrue);
+      expect(choice!.preserveMetadata, isFalse);
+      expect(choice!.saveAsDefault, isTrue);
+    },
+  );
 }

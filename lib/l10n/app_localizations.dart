@@ -28973,6 +28973,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose location…'**
   String get saveFormat_continueExport;
+
+  /// No description provided for @settings_saveFormatPreserveMetadata.
+  ///
+  /// In en, this message translates to:
+  /// **'Preserve generation metadata'**
+  String get settings_saveFormatPreserveMetadata;
+
+  /// No description provided for @settings_saveFormatPreserveMetadataSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, strips PNG chunks, stealth alpha, and JPEG EXIF before saving (ideal for social media).'**
+  String get settings_saveFormatPreserveMetadataSubtitle;
+
+  /// No description provided for @settings_saveFormatSceneRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Per-action output rules'**
+  String get settings_saveFormatSceneRules;
+
+  /// No description provided for @settings_saveFormatSceneRulesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Override output format and metadata policy for DLSSNR, watermarks, redaction, and upscaling'**
+  String get settings_saveFormatSceneRulesSubtitle;
+
+  /// No description provided for @settings_saveFormatFollowDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow default'**
+  String get settings_saveFormatFollowDefault;
+
+  /// No description provided for @settings_saveFormatFollowDefaultHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Currently follows default save format: {summary}'**
+  String settings_saveFormatFollowDefaultHint(String summary);
+
+  /// No description provided for @settings_saveFormatSceneDlss.
+  ///
+  /// In en, this message translates to:
+  /// **'DLSSNR enhancement'**
+  String get settings_saveFormatSceneDlss;
+
+  /// No description provided for @settings_saveFormatSceneWatermark.
+  ///
+  /// In en, this message translates to:
+  /// **'Watermarked copy'**
+  String get settings_saveFormatSceneWatermark;
+
+  /// No description provided for @settings_saveFormatSceneMosaic.
+  ///
+  /// In en, this message translates to:
+  /// **'Redacted copy'**
+  String get settings_saveFormatSceneMosaic;
+
+  /// No description provided for @settings_saveFormatSceneUpscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Image upscale'**
+  String get settings_saveFormatSceneUpscale;
+
+  /// No description provided for @settings_saveFormatSceneOutputTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Output format & metadata'**
+  String get settings_saveFormatSceneOutputTile;
+
+  /// No description provided for @settings_saveFormatCopyOutputTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy output format'**
+  String get settings_saveFormatCopyOutputTile;
+
+  /// No description provided for @settings_saveFormatRememberSceneDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Also save as default for this feature'**
+  String get settings_saveFormatRememberSceneDefault;
+
+  /// No description provided for @settings_saveFormatSceneSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{format} · {metadata}'**
+  String settings_saveFormatSceneSummary(String format, String metadata);
+
+  /// No description provided for @settings_saveFormatSceneFollowSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow default ({format}) · {metadata}'**
+  String settings_saveFormatSceneFollowSummary(String format, String metadata);
+
+  /// No description provided for @settings_saveFormatMetadataKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep metadata'**
+  String get settings_saveFormatMetadataKept;
+
+  /// No description provided for @settings_saveFormatMetadataCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Strip metadata'**
+  String get settings_saveFormatMetadataCleared;
 }
 
 class _AppLocalizationsDelegate

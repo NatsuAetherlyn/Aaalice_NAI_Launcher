@@ -7747,5 +7747,49 @@
     }
   },
   "saveFormat_rememberAsDefault": "デフォルトの保存形式として保存",
-  "saveFormat_continueExport": "保存先を選択…"
+  "saveFormat_continueExport": "保存先を選択…",
+  "settings_saveFormatPreserveMetadata": "生成メタデータを保持",
+  "settings_saveFormatPreserveMetadataSubtitle": "オフにすると PNG/JPG のいずれでもテキストチャンク・ステルス Alpha・JPEG EXIF を完全に消去します（SNS 投稿向け）。",
+  "settings_saveFormatSceneRules": "用途別の保存ルール",
+  "settings_saveFormatSceneRulesSubtitle": "DLSSNR 強化・透かし・モザイク・アップスケールごとに保存形式とメタデータ方針を設定",
+  "settings_saveFormatFollowDefault": "デフォルトに従う",
+  "settings_saveFormatFollowDefaultHint": "現在はデフォルトの保存形式に従います：{summary}",
+  "@settings_saveFormatFollowDefaultHint": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatSceneDlss": "DLSSNR 画像強化",
+  "settings_saveFormatSceneWatermark": "透かしコピー",
+  "settings_saveFormatSceneMosaic": "モザイクコピー",
+  "settings_saveFormatSceneUpscale": "画像アップスケール",
+  "settings_saveFormatSceneOutputTile": "保存形式とメタデータ",
+  "settings_saveFormatCopyOutputTile": "コピーの保存形式",
+  "settings_saveFormatRememberSceneDefault": "この機能のデフォルト出力ルールとして保存",
+  "settings_saveFormatSceneSummary": "{format} · {metadata}",
+  "@settings_saveFormatSceneSummary": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatSceneFollowSummary": "デフォルトに従う（{format}） · {metadata}",
+  "@settings_saveFormatSceneFollowSummary": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatMetadataKept": "メタデータ保持",
+  "settings_saveFormatMetadataCleared": "メタデータ消去"
 }

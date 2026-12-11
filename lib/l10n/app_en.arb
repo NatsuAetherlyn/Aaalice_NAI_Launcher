@@ -7722,5 +7722,49 @@
     }
   },
   "saveFormat_rememberAsDefault": "Save as default format",
-  "saveFormat_continueExport": "Choose location…"
+  "saveFormat_continueExport": "Choose location…",
+  "settings_saveFormatPreserveMetadata": "Preserve generation metadata",
+  "settings_saveFormatPreserveMetadataSubtitle": "When off, strips PNG chunks, stealth alpha, and JPEG EXIF before saving (ideal for social media).",
+  "settings_saveFormatSceneRules": "Per-action output rules",
+  "settings_saveFormatSceneRulesSubtitle": "Override output format and metadata policy for DLSSNR, watermarks, redaction, and upscaling",
+  "settings_saveFormatFollowDefault": "Follow default",
+  "settings_saveFormatFollowDefaultHint": "Currently follows default save format: {summary}",
+  "@settings_saveFormatFollowDefaultHint": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatSceneDlss": "DLSSNR enhancement",
+  "settings_saveFormatSceneWatermark": "Watermarked copy",
+  "settings_saveFormatSceneMosaic": "Redacted copy",
+  "settings_saveFormatSceneUpscale": "Image upscale",
+  "settings_saveFormatSceneOutputTile": "Output format & metadata",
+  "settings_saveFormatCopyOutputTile": "Copy output format",
+  "settings_saveFormatRememberSceneDefault": "Also save as default for this feature",
+  "settings_saveFormatSceneSummary": "{format} · {metadata}",
+  "@settings_saveFormatSceneSummary": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatSceneFollowSummary": "Follow default ({format}) · {metadata}",
+  "@settings_saveFormatSceneFollowSummary": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatMetadataKept": "Keep metadata",
+  "settings_saveFormatMetadataCleared": "Strip metadata"
 }

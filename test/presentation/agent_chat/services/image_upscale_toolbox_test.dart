@@ -9,6 +9,7 @@ import 'package:nai_launcher/core/agent/agent_types.dart';
 import 'package:nai_launcher/core/agent/permissions/permissions.dart';
 import 'package:nai_launcher/core/agent/resources/agent_chat_resource_reference.dart';
 import 'package:nai_launcher/core/agent/resources/agent_chat_resource_reference_codec.dart';
+import 'package:nai_launcher/core/save_format/image_save_format.dart';
 import 'package:nai_launcher/core/services/anlas_calculator.dart';
 import 'package:nai_launcher/data/models/image/image_params.dart';
 import 'package:nai_launcher/data/models/user/user_subscription.dart';
@@ -490,6 +491,8 @@ final class _Registrar extends ImageGenerationNotifier {
     bool embedNaiMetadata = true,
     String fileNameSuffix = '',
     DateTime? createdAt,
+    ImageSaveFormatConfig? formatConfigOverride,
+    bool stripMetadata = false,
   }) async {
     registrations.add(
       _Registration(

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/save_format/image_save_encoder.dart';
 import 'package:nai_launcher/core/save_format/image_save_format.dart';
+import 'package:nai_launcher/core/save_format/image_save_scene_rule.dart';
 import 'package:nai_launcher/core/utils/exif_container.dart';
 import 'package:nai_launcher/core/utils/image_file_signature.dart';
 import 'package:nai_launcher/data/models/gallery/nai_image_metadata.dart';
@@ -257,6 +258,70 @@ void main() {
       );
 
       expect(identical(output, sourcePng), isTrue);
+    });
+
+    test('stripMetadata removes PNG metadata chunks and omits JPEG EXIF', () {
+      final sourcePng = _embedNaiPng(
+        _makeGradientPng(),
+        prompt: 'secret prompt for social strip',
+        seed: 556677,
+      );
+
+      final strippedPng = ImageSaveEncoder.encodeSync(
+        sourceBytes: sourcePng,
+        config: ImageSaveFormatConfig.standard,
+        stripMetadata: true,
+      );
+      expect(UnifiedMetadataParser.isPngHeader(strippedPng), isTrue);
+      expect(UnifiedMetadataParser.extractPngTextData(strippedPng), isEmpty);
+      expect(UnifiedMetadataParser.parseFromPng(strippedPng).success, isFalse);
+
+      final strippedJpg = ImageSaveEncoder.encodeSync(
+        sourceBytes: sourcePng,
+        config: const ImageSaveFormatConfig(
+          format: ImageSaveFileFormat.jpg,
+          jpegQuality: 90,
+          jpegEmbedMetadata: true,
+        ),
+        stripMetadata: true,
+      );
+      expect(ExifContainer.isJpeg(strippedJpg), isTrue);
+      expect(
+        UnifiedMetadataParser.parseFromImage(strippedJpg).success,
+        isFalse,
+      );
+    });
+  });
+
+  group('ImageSaveSceneRule', () {
+    test('encodes, decodes, and resolves format with stripMetadata', () {
+      const rule = ImageSaveSceneRule(
+        formatOverride: ImageSaveFormatConfig(
+          format: ImageSaveFileFormat.jpg,
+          jpegQuality: 85,
+          jpegChroma: JpegChromaSubsampling.yuv420,
+          jpegMatteBackground: JpegMatteBackground.black,
+          jpegEmbedMetadata: true,
+        ),
+        stripMetadata: true,
+      );
+      final restored = ImageSaveSceneRule.decode(rule.encode());
+      expect(restored, rule);
+
+      final resolved = restored.resolveFormat(ImageSaveFormatConfig.standard);
+      expect(resolved.format, ImageSaveFileFormat.jpg);
+      expect(resolved.jpegQuality, 85);
+      expect(resolved.jpegChroma, JpegChromaSubsampling.yuv420);
+      expect(resolved.jpegEmbedMetadata, isFalse);
+
+      final followResolved = ImageSaveSceneRule.followDefault.resolveFormat(
+        const ImageSaveFormatConfig(
+          format: ImageSaveFileFormat.jpg,
+          jpegQuality: 91,
+        ),
+      );
+      expect(followResolved.format, ImageSaveFileFormat.jpg);
+      expect(followResolved.jpegQuality, 91);
     });
   });
 }

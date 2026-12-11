@@ -156,6 +156,10 @@ class StorageKeys {
       'image_save_jpeg_matte_background';
   static const String imageSaveJpegEmbedMetadata =
       'image_save_jpeg_embed_metadata';
+  static const String imageSaveRuleDlss = 'image_save_rule_dlss';
+  static const String imageSaveRuleWatermark = 'image_save_rule_watermark';
+  static const String imageSaveRuleMosaic = 'image_save_rule_mosaic';
+  static const String imageSaveRuleUpscale = 'image_save_rule_upscale';
   static const String imageStraightAlpha = 'image_straight_alpha';
   static const String shareStripMetadata = 'share_strip_metadata';
   static const String shareWatermark = 'share_watermark';

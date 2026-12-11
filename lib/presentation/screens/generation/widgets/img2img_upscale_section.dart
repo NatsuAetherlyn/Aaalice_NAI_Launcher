@@ -5,12 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../widgets/common/image_viewport_surface.dart';
 import '../../../../core/comfyui/comfyui_models.dart';
 import '../../../../core/comfyui/seedvr2_support.dart';
+import '../../../../core/save_format/image_save_scene_rule.dart';
 import '../../../../core/utils/localization_extension.dart';
 import '../../../providers/comfyui/comfyui_provider.dart';
 import '../../../providers/generation/image_upscale_coordinator.dart';
 import '../../../providers/generation/image_workflow_controller.dart';
 import '../../../providers/generation/novel_ai_upscale_task_provider.dart';
 import '../../../providers/image_generation_provider.dart';
+import '../../../providers/image_save_settings_provider.dart';
+import '../../settings/widgets/save_format/save_format_messages.dart';
+import '../../settings/widgets/save_format/save_scene_rule_form.dart';
 import '../../../widgets/common/anlas_cost_badge.dart';
 import '../../../widgets/common/app_toast.dart';
 import '../../../widgets/common/editable_double_field.dart';
@@ -96,9 +100,30 @@ class _Img2ImgUpscaleSectionState extends ConsumerState<Img2ImgUpscaleSection> {
     }
   }
 
+  Future<void> _editUpscaleSaveRule() async {
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final current = saveSettings.ruleFor(ImageSaveScene.upscale);
+    final choice = await showSaveSceneRuleForm(
+      context,
+      scene: ImageSaveScene.upscale,
+      initialRule: current,
+      defaultConfig: saveSettings.formatConfig,
+      initialPreserveMetadata: !current.stripMetadata,
+    );
+    if (choice == null || !mounted) return;
+    await ref
+        .read(imageSaveSettingsNotifierProvider.notifier)
+        .setSceneRule(
+          ImageSaveScene.upscale,
+          choice.rule.copyWith(stripMetadata: !choice.preserveMetadata),
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final saveSettings = ref.watch(imageSaveSettingsNotifierProvider);
+    final upscaleRule = saveSettings.ruleFor(ImageSaveScene.upscale);
     final workflow = widget.workflow;
     final settings = workflow.upscale;
     final controller = ref.read(imageWorkflowControllerProvider.notifier);
@@ -367,6 +392,19 @@ class _Img2ImgUpscaleSectionState extends ConsumerState<Img2ImgUpscaleSection> {
               ),
             ),
           ],
+          const SizedBox(height: 8),
+          SaveSceneFormatRow(
+            key: const ValueKey('upscale-output-format-row'),
+            compact: true,
+            title: context.l10n.settings_saveFormatSceneOutputTile,
+            summary: context.l10n.saveSceneRuleSummary(
+              upscaleRule,
+              defaultConfig: saveSettings.formatConfig,
+              preserveMetadata: !upscaleRule.stripMetadata,
+            ),
+            preserveMetadata: !upscaleRule.stripMetadata,
+            onTap: _editUpscaleSaveRule,
+          ),
           const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: canStart ? _run : null,

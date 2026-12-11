@@ -8,6 +8,8 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/derivatives/derivative_render.dart';
 import 'package:nai_launcher/core/mosaic/mosaic_render_service.dart';
+import 'package:nai_launcher/core/save_format/image_save_format.dart';
+import 'package:nai_launcher/core/utils/exif_container.dart';
 import 'package:nai_launcher/data/models/fixed_tag/fixed_tag_entry.dart';
 import 'package:nai_launcher/data/models/fixed_tag/fixed_tag_prompt_type.dart';
 import 'package:nai_launcher/data/models/fixed_tag/fixed_tag_usage_snapshot.dart';
@@ -365,6 +367,53 @@ void main() {
     final ifd = readImageIfd(pngExifPayload(result.bytes)!);
     expect(ifd.orientation, 1);
     expect(ifd.make, 'Aaalice Camera');
+  });
+
+  test('renders redacted JPEG copy and honors preserveMetadata', () async {
+    final source = UnifiedMetadataParser.embedTextChunks(_source(), {
+      'Comment': jsonEncode({'prompt': 'redacted jpg test', 'seed': 4321}),
+      'Software': 'NovelAI',
+    });
+    const jpgFormat = ImageSaveFormatConfig(
+      format: ImageSaveFileFormat.jpg,
+      jpegQuality: 88,
+      jpegEmbedMetadata: true,
+    );
+
+    final stripped = await MosaicRenderService.render(
+      MosaicRenderRequest(
+        sourceBytes: source,
+        sourceFileName: 'sample.png',
+        settings: solid,
+        regions: const [full],
+        preserveMetadata: false,
+        formatConfig: jpgFormat,
+      ),
+    );
+    expect(stripped.fileName, 'sample_redacted.jpg');
+    expect(ExifContainer.isJpeg(stripped.bytes), isTrue);
+    expect(img.decodeJpg(stripped.bytes), isNotNull);
+    expect(
+      UnifiedMetadataParser.parseFromImage(stripped.bytes).success,
+      isFalse,
+    );
+
+    final kept = await MosaicRenderService.render(
+      MosaicRenderRequest(
+        sourceBytes: source,
+        sourceFileName: 'sample.png',
+        settings: solid,
+        regions: const [full],
+        preserveMetadata: true,
+        formatConfig: jpgFormat,
+      ),
+    );
+    expect(kept.fileName, 'sample_redacted.jpg');
+    expect(ExifContainer.isJpeg(kept.bytes), isTrue);
+    final parsed = UnifiedMetadataParser.parseFromImage(kept.bytes);
+    expect(parsed.success, isTrue);
+    expect(parsed.metadata?.prompt, 'redacted jpg test');
+    expect(parsed.metadata?.seed, 4321);
   });
 }
 

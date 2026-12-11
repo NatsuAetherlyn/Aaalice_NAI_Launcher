@@ -14,6 +14,8 @@ class SaveFormatEditor extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.batchCount,
+    this.preserveMetadata,
+    this.onPreserveMetadataChanged,
     this.rememberAsDefault,
     this.onRememberAsDefaultChanged,
   });
@@ -23,6 +25,10 @@ class SaveFormatEditor extends StatelessWidget {
 
   /// 大于 1 时显示批量导出数量提示。
   final int? batchCount;
+
+  /// 非 null 时展示通用于 PNG 与 JPG 的“保留生成元数据”开关（隐藏 JPEG 卡片内重复开关）。
+  final bool? preserveMetadata;
+  final ValueChanged<bool>? onPreserveMetadataChanged;
 
   /// 非 null 时展示“设为默认保存格式”勾选框（供另存为弹窗使用）。
   final bool? rememberAsDefault;
@@ -35,6 +41,8 @@ class SaveFormatEditor extends StatelessWidget {
     final secondaryStyle = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final showUnifiedMetadataSwitch =
+        preserveMetadata != null && onPreserveMetadataChanged != null;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -99,10 +107,17 @@ class SaveFormatEditor extends StatelessWidget {
         ),
         if (value.isJpg) ...[
           const SizedBox(height: DesignTokens.spacingMd),
-          _JpegEncodingSection(
+          JpegEncodingSection(
             value: value,
             onChanged: onChanged,
-            secondaryStyle: secondaryStyle,
+            showMetadataSwitch: !showUnifiedMetadataSwitch,
+          ),
+        ],
+        if (showUnifiedMetadataSwitch) ...[
+          const SizedBox(height: DesignTokens.spacingMd),
+          SaveMetadataPolicyCard(
+            preserveMetadata: preserveMetadata!,
+            onChanged: onPreserveMetadataChanged!,
           ),
         ],
         if (rememberAsDefault != null && onRememberAsDefaultChanged != null) ...[
@@ -125,21 +140,57 @@ class SaveFormatEditor extends StatelessWidget {
   }
 }
 
-class _JpegEncodingSection extends StatelessWidget {
-  const _JpegEncodingSection({
+/// 通用于 PNG 与 JPG 的元数据保留/清除卡片，供另存为弹窗与分场景规则编辑器共用。
+class SaveMetadataPolicyCard extends StatelessWidget {
+  const SaveMetadataPolicyCard({
+    super.key,
+    required this.preserveMetadata,
+    required this.onChanged,
+  });
+
+  final bool preserveMetadata;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SettingsCard(
+      key: const ValueKey('save-format-metadata-card'),
+      child: SwitchListTile(
+        key: const ValueKey('save-format-preserve-metadata-switch'),
+        secondary: Icon(
+          preserveMetadata
+              ? Icons.data_object_outlined
+              : Icons.remove_circle_outline,
+        ),
+        title: Text(l10n.settings_saveFormatPreserveMetadata),
+        subtitle: Text(l10n.settings_saveFormatPreserveMetadataSubtitle),
+        value: preserveMetadata,
+        onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+class JpegEncodingSection extends StatelessWidget {
+  const JpegEncodingSection({
+    super.key,
     required this.value,
     required this.onChanged,
-    required this.secondaryStyle,
+    this.showMetadataSwitch = true,
   });
 
   final ImageSaveFormatConfig value;
   final ValueChanged<ImageSaveFormatConfig> onChanged;
-  final TextStyle? secondaryStyle;
+  final bool showMetadataSwitch;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final secondaryStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final labelStyle = theme.textTheme.titleSmall?.copyWith(
       fontWeight: FontWeight.w600,
     );
@@ -232,16 +283,21 @@ class _JpegEncodingSection extends StatelessWidget {
                 },
               ),
             ),
-            const SizedBox(height: DesignTokens.spacingXs),
-            SwitchListTile(
-              key: const ValueKey('save-format-embed-metadata-switch'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.settings_saveFormatJpegEmbedMetadata),
-              subtitle: Text(l10n.settings_saveFormatJpegEmbedMetadataSubtitle),
-              value: value.jpegEmbedMetadata,
-              onChanged: (enabled) =>
-                  onChanged(value.copyWith(jpegEmbedMetadata: enabled)),
-            ),
+            if (showMetadataSwitch) ...[
+              const SizedBox(height: DesignTokens.spacingXs),
+              SwitchListTile(
+                key: const ValueKey('save-format-embed-metadata-switch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.settings_saveFormatJpegEmbedMetadata),
+                subtitle: Text(
+                  l10n.settings_saveFormatJpegEmbedMetadataSubtitle,
+                ),
+                value: value.jpegEmbedMetadata,
+                onChanged: (enabled) =>
+                    onChanged(value.copyWith(jpegEmbedMetadata: enabled)),
+              ),
+            ] else
+              const SizedBox(height: DesignTokens.spacingXs),
           ],
         ),
       ),

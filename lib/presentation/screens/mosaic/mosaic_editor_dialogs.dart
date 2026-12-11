@@ -79,10 +79,13 @@ Future<void> shareMosaicRenderedCopy({
   final stripMetadata = ref
       .read(shareImageSettingsProvider)
       .effectiveStripMetadataForCopyAndDrag;
+  // 渲染阶段已清除元数据时不再重复清理，避免将纯净 JPG 副本重新转成大体积 PNG。
+  final alreadyStripped =
+      result is MosaicRenderResult && !result.metadataPreserved;
   final prepared = await ImageShareSanitizer.prepareForCopyOrDragInBackground(
     result.bytes,
     fileName: result.fileName,
-    stripMetadata: stripMetadata,
+    stripMetadata: stripMetadata && !alreadyStripped,
   );
   await NativeShareService.shareImage(
     bytes: prepared.bytes,

@@ -7,6 +7,8 @@ import '../../data/models/watermark/watermark_settings.dart';
 import '../derivatives/derivative_metadata_transfer.dart';
 import '../derivatives/derivative_registry.dart';
 import '../derivatives/derivative_render.dart';
+import '../save_format/image_save_encoder.dart';
+import '../save_format/image_save_format.dart';
 import '../utils/image_share_sanitizer.dart';
 import 'watermark_scene.dart';
 import 'watermark_source_analysis.dart';
@@ -29,6 +31,7 @@ class WatermarkRenderRequest {
     required this.preserveMetadata,
     this.logoBytes,
     this.sourceFileName = 'image.png',
+    this.formatConfig = ImageSaveFormatConfig.standard,
   });
 
   final Uint8List sourceBytes;
@@ -36,6 +39,7 @@ class WatermarkRenderRequest {
   final WatermarkSettings settings;
   final bool preserveMetadata;
   final String sourceFileName;
+  final ImageSaveFormatConfig formatConfig;
 }
 
 class WatermarkRenderResult implements DerivativeRenderedCopy {
@@ -235,10 +239,22 @@ class WatermarkRenderService {
       }
       token.throwIfCancelled();
 
+      if (!request.formatConfig.isPng) {
+        outputBytes = await ImageSaveEncoder.encode(
+          sourceBytes: outputBytes,
+          config: request.formatConfig.copyWith(
+            jpegEmbedMetadata: request.preserveMetadata,
+          ),
+          stripMetadata: !request.preserveMetadata,
+        );
+        token.throwIfCancelled();
+      }
+
       return WatermarkRenderResult(
         bytes: outputBytes,
         fileName: DerivativeKind.watermark.outputFileName(
           request.sourceFileName,
+          extension: request.formatConfig.extension,
         ),
         width: width,
         height: height,

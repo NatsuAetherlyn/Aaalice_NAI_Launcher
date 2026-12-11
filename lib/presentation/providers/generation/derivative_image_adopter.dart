@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/save_format/image_save_format.dart';
 import '../../../data/models/image/image_params.dart';
 import '../../../data/services/fixed_tag/fixed_tag_usage_record_store.dart';
 import '../image_generation_provider.dart';
@@ -20,6 +21,8 @@ final class DerivativeImageAdopter {
   Future<GeneratedImage?> adopt({
     required Uint8List result,
     required Uint8List source,
+    ImageSaveFormatConfig? formatConfigOverride,
+    bool stripMetadata = false,
   }) async {
     final generation = ref.read(imageGenerationNotifierProvider.notifier);
     // Persisting before startup restore completes would evict older records.
@@ -32,12 +35,14 @@ final class DerivativeImageAdopter {
       saveToLocal: true,
       replaceCurrentDisplay: true,
       embedNaiMetadata: false,
+      formatConfigOverride: formatConfigOverride,
+      stripMetadata: stripMetadata,
     );
-    // Records key on content hash, not the saved file: a later manual save
-    // preserves these bytes and adds no record of its own.
+    // Records key on content hash, not the saved file: use the actually written
+    // bytes so format re-encoding / metadata stripping keeps the link valid.
     await FixedTagUsageRecordStore().copyForDerivative(
       sourceBytes: source,
-      outputBytes: result,
+      outputBytes: image?.bytes ?? result,
     );
     return image;
   }

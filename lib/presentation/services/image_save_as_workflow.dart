@@ -41,6 +41,7 @@ class ImageSaveAsWorkflow {
       source,
       naming: naming,
       formatConfig: choice.config,
+      stripMetadata: choice.stripMetadata,
       preventOverwrite: preventOverwrite,
     );
   }
@@ -70,6 +71,7 @@ class ImageSaveAsWorkflow {
       sources,
       naming: naming,
       formatConfig: choice.config,
+      stripMetadata: choice.stripMetadata,
     );
   }
 
@@ -78,6 +80,7 @@ class ImageSaveAsWorkflow {
     ImageSaveAsSource source, {
     required ImageSaveNaming naming,
     ImageSaveFormatConfig formatConfig = ImageSaveFormatConfig.standard,
+    bool stripMetadata = false,
     required bool preventOverwrite,
   }) async {
     final l10n = context.l10n;
@@ -89,6 +92,7 @@ class ImageSaveAsWorkflow {
         dialogTitle: l10n.image_saveAsDialogTitle,
         naming: naming,
         formatConfig: formatConfig,
+        stripMetadata: stripMetadata,
         preventOverwrite: preventOverwrite,
       );
       if (location == null) return;
@@ -111,6 +115,7 @@ class ImageSaveAsWorkflow {
     List<ImageSaveAsSource> sources, {
     required ImageSaveNaming naming,
     ImageSaveFormatConfig formatConfig = ImageSaveFormatConfig.standard,
+    bool stripMetadata = false,
   }) async {
     if (sources.isEmpty) return null;
     final l10n = context.l10n;
@@ -128,6 +133,7 @@ class ImageSaveAsWorkflow {
         directory: directory,
         naming: naming,
         formatConfig: formatConfig,
+        stripMetadata: stripMetadata,
         index: positions[source]!,
       ),
     );

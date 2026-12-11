@@ -71,10 +71,16 @@ class ImageSaveAsService {
     required String dialogTitle,
     required ImageSaveNaming naming,
     ImageSaveFormatConfig formatConfig = ImageSaveFormatConfig.standard,
+    bool stripMetadata = false,
     bool preventOverwrite = false,
   }) async {
     final sourcePath = await _existingFilePath(source);
-    if (sourcePath != null && _canCopyPathDirectly(sourcePath, formatConfig)) {
+    if (sourcePath != null &&
+        _canCopyPathDirectly(
+          sourcePath,
+          formatConfig,
+          stripMetadata: stripMetadata,
+        )) {
       return FileExportService.saveFileFromPath(
         sourcePath: sourcePath,
         fileName: p.basename(sourcePath),
@@ -88,6 +94,7 @@ class ImageSaveAsService {
       source,
       naming: naming,
       formatConfig: formatConfig,
+      stripMetadata: stripMetadata,
     );
     return FileExportService.saveBytes(
       bytes: prepared.bytes,
@@ -108,10 +115,16 @@ class ImageSaveAsService {
     required String directory,
     required ImageSaveNaming naming,
     ImageSaveFormatConfig formatConfig = ImageSaveFormatConfig.standard,
+    bool stripMetadata = false,
     int index = 0,
   }) async {
     final sourcePath = await _existingFilePath(source);
-    if (sourcePath != null && _canCopyPathDirectly(sourcePath, formatConfig)) {
+    if (sourcePath != null &&
+        _canCopyPathDirectly(
+          sourcePath,
+          formatConfig,
+          stripMetadata: stripMetadata,
+        )) {
       return FileExportService.writeFileToDirectory(
         directory: directory,
         sourcePath: sourcePath,
@@ -123,6 +136,7 @@ class ImageSaveAsService {
       source,
       naming: naming,
       formatConfig: formatConfig,
+      stripMetadata: stripMetadata,
       index: index,
     );
     return FileExportService.writeBytesToDirectory(
@@ -133,17 +147,22 @@ class ImageSaveAsService {
     );
   }
 
-  // Only PNG -> PNG copies can bypass decoding without risking mismatched container bytes.
+  // Only PNG -> PNG copies without metadata stripping can bypass decoding.
   static bool _canCopyPathDirectly(
     String sourcePath,
-    ImageSaveFormatConfig formatConfig,
-  ) =>
-      formatConfig.isPng && p.extension(sourcePath).toLowerCase() == '.png';
+    ImageSaveFormatConfig formatConfig, {
+    bool stripMetadata = false,
+  }) =>
+      !stripMetadata &&
+      formatConfig.isPng &&
+      p.extension(sourcePath).toLowerCase() == '.png';
 
   static bool _needsFormatEncoding(
     Uint8List bytes,
-    ImageSaveFormatConfig formatConfig,
-  ) {
+    ImageSaveFormatConfig formatConfig, {
+    bool stripMetadata = false,
+  }) {
+    if (stripMetadata) return true;
     if (!formatConfig.isPng) return true;
     final detected = detectImageExtensionFromHeader(bytes);
     return detected != null && detected != '.png';
@@ -160,6 +179,7 @@ class ImageSaveAsService {
     ImageSaveAsSource source, {
     required ImageSaveNaming naming,
     required ImageSaveFormatConfig formatConfig,
+    bool stripMetadata = false,
     int index = 0,
   }) async {
     final original = await source.loadBytes();
@@ -168,12 +188,12 @@ class ImageSaveAsService {
     }
     final prepared = await ImageSaveUtils.prepareResultBytes(
       imageBytes: original,
-      preserveOriginalBytes: source.preserveOriginalBytes,
-      metadata: source.metadata,
+      preserveOriginalBytes: source.preserveOriginalBytes || stripMetadata,
+      metadata: stripMetadata ? null : source.metadata,
     );
     final filePath = source.filePath;
     // Resolve the suggested name from pre-encoding bytes so metadata-based
-    // naming templates still work when EXIF embedding is turned off for JPEG.
+    // naming templates still work when metadata embedding is turned off.
     final fileName = filePath != null && filePath.isNotEmpty
         ? formatConfig.applyExtension(p.basename(filePath))
         : await ImageSaveUtils.galleryFileName(
@@ -189,12 +209,18 @@ class ImageSaveAsService {
               ),
             ),
           );
-    final encodedBytes = _needsFormatEncoding(prepared.bytes, formatConfig)
+    final encodedBytes =
+        _needsFormatEncoding(
+          prepared.bytes,
+          formatConfig,
+          stripMetadata: stripMetadata,
+        )
         ? await ImageSaveEncoder.encode(
             sourceBytes: prepared.bytes,
             config: formatConfig,
-            fallbackMetadata: source.metadata,
+            fallbackMetadata: stripMetadata ? null : source.metadata,
             preserveOriginalPngBytes: source.preserveOriginalBytes,
+            stripMetadata: stripMetadata,
           )
         : prepared.bytes;
     return (bytes: encodedBytes, fileName: fileName);

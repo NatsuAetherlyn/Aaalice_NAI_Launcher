@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../core/derivatives/derivative_registry.dart';
+import '../../../core/save_format/image_save_format.dart';
 import '../../../core/save_naming/image_save_naming.dart';
 import '../../../core/save_naming/save_name_context.dart';
 import '../../../core/services/system_gallery_publisher.dart';
@@ -146,9 +148,13 @@ class DerivativeCopySaver {
   ) async {
     SystemGalleryPublishOutcome outcome;
     try {
-      outcome = await _resolveSystemGallery().publishPng(
+      final format =
+          ImageSaveFileFormat.fromExtension(p.extension(fileName)) ??
+          ImageSaveFileFormat.png;
+      outcome = await _resolveSystemGallery().publishImage(
         bytes: bytes,
         fileName: fileName,
+        mimeType: format.mimeType,
       );
     } on Object catch (error, stackTrace) {
       outcome = SystemGalleryPublishFailed(error, stackTrace);

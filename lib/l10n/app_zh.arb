@@ -7791,5 +7791,49 @@
     }
   },
   "saveFormat_rememberAsDefault": "设为默认保存格式",
-  "saveFormat_continueExport": "选择保存位置…"
+  "saveFormat_continueExport": "选择保存位置…",
+  "settings_saveFormatPreserveMetadata": "保留生成元数据",
+  "settings_saveFormatPreserveMetadataSubtitle": "关闭后无论输出 PNG 还是 JPG，都会彻底清除文本块、隐写通道与 EXIF 元数据（适合发社媒）。",
+  "settings_saveFormatSceneRules": "分场景保存规则",
+  "settings_saveFormatSceneRulesSubtitle": "为 DLSSNR 增强、水印、打码和放大分别指定输出格式与是否清除元数据",
+  "settings_saveFormatFollowDefault": "跟随默认",
+  "settings_saveFormatFollowDefaultHint": "当前跟随默认保存格式：{summary}",
+  "@settings_saveFormatFollowDefaultHint": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatSceneDlss": "DLSSNR 图像增强",
+  "settings_saveFormatSceneWatermark": "水印副本",
+  "settings_saveFormatSceneMosaic": "打码 / 遮罩副本",
+  "settings_saveFormatSceneUpscale": "图像放大",
+  "settings_saveFormatSceneOutputTile": "保存格式与元数据",
+  "settings_saveFormatCopyOutputTile": "副本保存格式",
+  "settings_saveFormatRememberSceneDefault": "同时设为该功能的默认输出规则",
+  "settings_saveFormatSceneSummary": "{format} · {metadata}",
+  "@settings_saveFormatSceneSummary": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatSceneFollowSummary": "跟随默认（{format}） · {metadata}",
+  "@settings_saveFormatSceneFollowSummary": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatMetadataKept": "保留元数据",
+  "settings_saveFormatMetadataCleared": "清除元数据"
 }

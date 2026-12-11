@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/save_format/image_save_scene_rule.dart';
 import '../../../../core/utils/localization_extension.dart';
 import '../../../../data/models/mosaic/mosaic_settings.dart';
 import '../../../../data/models/watermark/watermark_settings.dart';
 import '../../../adaptive/adaptive_presenter.dart';
 import '../../../adaptive/adaptive_form_footer.dart';
 import '../../../adaptive/content_sized_adaptive_form.dart';
+import '../../../providers/image_save_settings_provider.dart';
 import '../../../providers/mosaic_settings_provider.dart';
 import '../../../providers/share_image_settings_provider.dart';
 import '../../../providers/watermark_settings_provider.dart';
 import '../../mosaic/mosaic_editor_launcher.dart';
 import '../../watermark/watermark_editor_launcher.dart';
 import '../../../widgets/online_gallery/blacklist_settings_panel.dart';
+import '../widgets/save_format/save_format_messages.dart';
+import '../widgets/save_format/save_scene_rule_form.dart';
 import '../widgets/settings_card.dart';
 import '../widgets/settings_page_layout.dart';
 
@@ -91,9 +95,54 @@ class _PrivacySettingsSectionState
         .setGenerationIntervalSeconds(result);
   }
 
+  Future<void> _editDerivativeSaveFormat(
+    ImageSaveScene scene, {
+    required bool preserveMetadata,
+  }) async {
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final choice = await showSaveSceneRuleForm(
+      context,
+      scene: scene,
+      initialRule: saveSettings.ruleFor(scene),
+      defaultConfig: saveSettings.formatConfig,
+      initialPreserveMetadata: preserveMetadata,
+    );
+    if (choice == null || !mounted) return;
+    await ref
+        .read(imageSaveSettingsNotifierProvider.notifier)
+        .setSceneRule(scene, choice.rule.copyWith(stripMetadata: false));
+    if (choice.preserveMetadata == preserveMetadata) return;
+    if (scene == ImageSaveScene.watermark) {
+      final wm = ref.read(watermarkSettingsProvider);
+      if (wm.loadIssue == null) {
+        await ref
+            .read(watermarkSettingsProvider.notifier)
+            .updateConfiguration(
+              wm.configuration.copyWith(
+                preserveMetadata: choice.preserveMetadata,
+              ),
+            );
+      }
+    } else if (scene == ImageSaveScene.mosaic) {
+      final mosaic = ref.read(mosaicSettingsProvider);
+      if (mosaic.loadIssue == null) {
+        await ref
+            .read(mosaicSettingsProvider.notifier)
+            .updateConfiguration(
+              mosaic.configuration.copyWith(
+                preserveMetadata: choice.preserveMetadata,
+              ),
+            );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final shareSettings = ref.watch(shareImageSettingsProvider);
+    final saveSettings = ref.watch(imageSaveSettingsNotifierProvider);
+    final watermarkRule = saveSettings.ruleFor(ImageSaveScene.watermark);
+    final mosaicRule = saveSettings.ruleFor(ImageSaveScene.mosaic);
     final watermarkState = ref.watch(watermarkSettingsProvider);
     final watermarkSettings = watermarkState.configuration;
     final watermarkControlsEnabled = watermarkState.loadIssue == null;
@@ -339,6 +388,21 @@ class _PrivacySettingsSectionState
                           )
                     : null,
               ),
+              SaveSceneFormatRow(
+                key: const ValueKey('watermark-save-format-tile'),
+                enabled: watermarkControlsEnabled,
+                title: context.l10n.settings_saveFormatCopyOutputTile,
+                summary: context.l10n.saveSceneRuleSummary(
+                  watermarkRule,
+                  defaultConfig: saveSettings.formatConfig,
+                  preserveMetadata: watermarkSettings.preserveMetadata,
+                ),
+                preserveMetadata: watermarkSettings.preserveMetadata,
+                onTap: () => _editDerivativeSaveFormat(
+                  ImageSaveScene.watermark,
+                  preserveMetadata: watermarkSettings.preserveMetadata,
+                ),
+              ),
               SwitchListTile(
                 secondary: const Icon(Icons.screen_rotation_alt_outlined),
                 title: Text(context.l10n.settings_watermarkLayoutByOrientation),
@@ -452,6 +516,21 @@ class _PrivacySettingsSectionState
                             mosaicSettings.copyWith(preserveMetadata: value),
                           )
                     : null,
+              ),
+              SaveSceneFormatRow(
+                key: const ValueKey('mosaic-save-format-tile'),
+                enabled: mosaicControlsEnabled,
+                title: context.l10n.settings_saveFormatCopyOutputTile,
+                summary: context.l10n.saveSceneRuleSummary(
+                  mosaicRule,
+                  defaultConfig: saveSettings.formatConfig,
+                  preserveMetadata: mosaicSettings.preserveMetadata,
+                ),
+                preserveMetadata: mosaicSettings.preserveMetadata,
+                onTap: () => _editDerivativeSaveFormat(
+                  ImageSaveScene.mosaic,
+                  preserveMetadata: mosaicSettings.preserveMetadata,
+                ),
               ),
               SwitchListTile(
                 secondary: const Icon(Icons.history_toggle_off_outlined),

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nai_launcher/core/save_format/image_save_format.dart';
 import 'package:nai_launcher/core/services/pixel_snap/pixel_snap_options.dart';
 import 'package:nai_launcher/core/services/pixel_snap/pixel_snap_service.dart';
 import 'package:nai_launcher/data/datasources/remote/nai_image_enhancement_api_service.dart';
@@ -997,6 +998,8 @@ class _Registrar extends ImageGenerationNotifier {
     bool embedNaiMetadata = true,
     String fileNameSuffix = '',
     DateTime? createdAt,
+    ImageSaveFormatConfig? formatConfigOverride,
+    bool stripMetadata = false,
   }) async {
     if (failing.contains(imageBytes)) {
       throw StateError('register failed');

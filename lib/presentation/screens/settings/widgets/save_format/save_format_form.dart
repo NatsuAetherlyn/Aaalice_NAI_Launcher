@@ -21,16 +21,18 @@ Future<ImageSaveFormatConfig?> showSaveFormatForm(
       SaveFormatForm(initial: initial, scrollController: scrollController),
 );
 
-/// 另存为时用户选择的单次导出格式及是否设为默认。
+/// 另存为时用户选择的单次导出格式、是否清除元数据及是否设为默认。
 @immutable
 class ImageSaveFormatExportChoice {
   const ImageSaveFormatExportChoice({
     required this.config,
     required this.rememberAsDefault,
+    this.stripMetadata = false,
   });
 
   final ImageSaveFormatConfig config;
   final bool rememberAsDefault;
+  final bool stripMetadata;
 }
 
 /// 另存为/批量另存为前弹出格式与参数选择表单；取消时返回 null。
@@ -122,12 +124,16 @@ class _SaveFormatExportForm extends StatefulWidget {
 
 class _SaveFormatExportFormState extends State<_SaveFormatExportForm> {
   late ImageSaveFormatConfig _draft;
+  late bool _preserveMetadata;
   bool _rememberAsDefault = false;
 
   @override
   void initState() {
     super.initState();
     _draft = widget.initial;
+    _preserveMetadata = widget.initial.isJpg
+        ? widget.initial.jpegEmbedMetadata
+        : true;
   }
 
   @override
@@ -141,6 +147,9 @@ class _SaveFormatExportFormState extends State<_SaveFormatExportForm> {
         SaveFormatEditor(
           value: _draft,
           batchCount: widget.imageCount,
+          preserveMetadata: _preserveMetadata,
+          onPreserveMetadataChanged: (enabled) =>
+              setState(() => _preserveMetadata = enabled),
           rememberAsDefault: _rememberAsDefault,
           onRememberAsDefaultChanged: (checked) =>
               setState(() => _rememberAsDefault = checked),
@@ -152,8 +161,9 @@ class _SaveFormatExportFormState extends State<_SaveFormatExportForm> {
           key: const ValueKey('save-format-export-confirm'),
           onPressed: () => Navigator.of(context).pop(
             ImageSaveFormatExportChoice(
-              config: _draft,
+              config: _draft.copyWith(jpegEmbedMetadata: _preserveMetadata),
               rememberAsDefault: _rememberAsDefault,
+              stripMetadata: !_preserveMetadata,
             ),
           ),
           icon: const Icon(Icons.save_as_rounded),

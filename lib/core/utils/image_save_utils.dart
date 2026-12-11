@@ -427,9 +427,11 @@ class ImageSaveUtils {
     required SaveNameContext context,
     String? preferredFileName,
     int? maxPathLength,
-    String fileExtension = 'png',
+    String? fileExtension,
   }) async {
-    final ext = _normalizeFileExtension(fileExtension);
+    final inferredExt = fileExtension ??
+        (preferredFileName != null ? p.extension(preferredFileName) : null);
+    final ext = _normalizeFileExtension(inferredExt ?? 'png');
     final resolved = await resolveNamingContext(
       naming: naming,
       context: context,
@@ -546,8 +548,10 @@ class ImageSaveUtils {
 
   static bool _needsFormatEncoding(
     Uint8List bytes,
-    ImageSaveFormatConfig formatConfig,
-  ) {
+    ImageSaveFormatConfig formatConfig, {
+    bool stripMetadata = false,
+  }) {
+    if (stripMetadata) return true;
     if (!formatConfig.isPng) return true;
     final detected = detectImageExtensionFromHeader(bytes);
     return detected != null && detected != '.png';
@@ -606,26 +610,35 @@ class ImageSaveUtils {
     required ImageSaveNaming naming,
     required SaveNameContext context,
     ImageSaveFormatConfig formatConfig = ImageSaveFormatConfig.standard,
+    bool stripMetadata = false,
     NaiImageMetadata? metadata,
     FixedTagUsageSnapshot? fixedTagUsageSnapshot,
   }) async {
-    final prepared = await prepareResultBytes(
-      imageBytes: imageBytes,
-      preserveOriginalBytes: preserveOriginalBytes,
-      metadata: metadata,
-    );
-    // 在格式编码前解析命名上下文，避免关闭 JPEG EXIF 后丢失 {prompt}/{seed}。
+    final prepared = stripMetadata
+        ? PreparedResultImage._(imageBytes, metadata)
+        : await prepareResultBytes(
+            imageBytes: imageBytes,
+            preserveOriginalBytes: preserveOriginalBytes,
+            metadata: metadata,
+          );
+    // 在格式编码/剥离元数据前解析命名上下文，避免关闭元数据后丢失 {prompt}/{seed}。
     final resolvedContext = await resolveNamingContext(
       naming: naming,
       context: prepared.namingContext(context),
       bytes: prepared.bytes,
     );
-    final bytes = _needsFormatEncoding(prepared.bytes, formatConfig)
+    final bytes =
+        _needsFormatEncoding(
+          prepared.bytes,
+          formatConfig,
+          stripMetadata: stripMetadata,
+        )
         ? await ImageSaveEncoder.encode(
             sourceBytes: prepared.bytes,
             config: formatConfig,
-            fallbackMetadata: metadata,
+            fallbackMetadata: stripMetadata ? null : metadata,
             preserveOriginalPngBytes: preserveOriginalBytes,
+            stripMetadata: stripMetadata,
           )
         : prepared.bytes;
     final path = await saveBytesToGallery(

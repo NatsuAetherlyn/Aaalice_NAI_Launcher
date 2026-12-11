@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/save_format/image_save_format.dart';
+import '../../core/save_format/image_save_scene_rule.dart';
 import '../../core/save_naming/image_save_naming.dart';
 import '../../core/services/system_gallery_publisher.dart';
 import '../../core/storage/local_storage_service.dart';
@@ -25,13 +26,28 @@ class ImageSaveSettings {
   /// 图像保存格式与编码参数
   final ImageSaveFormatConfig formatConfig;
 
+  /// 各派生/增强场景（DLSSNR / 水印 / 打码 / 放大）的独立保存规则
+  final Map<ImageSaveScene, ImageSaveSceneRule> sceneRules;
+
   const ImageSaveSettings({
     this.customPath,
     this.autoSave = false,
     this.syncToSystemGallery = true,
     this.naming = ImageSaveNaming.standard,
     this.formatConfig = ImageSaveFormatConfig.standard,
+    this.sceneRules = const {},
   });
+
+  ImageSaveSceneRule ruleFor(ImageSaveScene scene) =>
+      sceneRules[scene] ?? ImageSaveSceneRule.followDefault;
+
+  ImageSaveFormatConfig resolveFormatFor(
+    ImageSaveScene scene, {
+    bool? effectiveStripMetadata,
+  }) => ruleFor(scene).resolveFormat(
+    formatConfig,
+    effectiveStripMetadata: effectiveStripMetadata,
+  );
 
   ImageSaveSettings copyWith({
     String? customPath,
@@ -39,6 +55,7 @@ class ImageSaveSettings {
     bool? syncToSystemGallery,
     ImageSaveNaming? naming,
     ImageSaveFormatConfig? formatConfig,
+    Map<ImageSaveScene, ImageSaveSceneRule>? sceneRules,
     bool clearCustomPath = false,
   }) {
     return ImageSaveSettings(
@@ -47,6 +64,7 @@ class ImageSaveSettings {
       syncToSystemGallery: syncToSystemGallery ?? this.syncToSystemGallery,
       naming: naming ?? this.naming,
       formatConfig: formatConfig ?? this.formatConfig,
+      sceneRules: sceneRules ?? this.sceneRules,
     );
   }
 
@@ -71,6 +89,7 @@ class ImageSaveSettingsNotifier extends _$ImageSaveSettingsNotifier {
       syncToSystemGallery: storage.getSyncImagesToSystemGallery(),
       naming: storage.getImageSaveNaming(),
       formatConfig: storage.getImageSaveFormatConfig(),
+      sceneRules: Map.unmodifiable(storage.getImageSaveSceneRules()),
     );
   }
 
@@ -125,6 +144,17 @@ class ImageSaveSettingsNotifier extends _$ImageSaveSettingsNotifier {
   Future<void> setFormat(ImageSaveFileFormat format) async {
     if (state.formatConfig.format == format) return;
     await setFormatConfig(state.formatConfig.copyWith(format: format));
+  }
+
+  Future<void> setSceneRule(
+    ImageSaveScene scene,
+    ImageSaveSceneRule rule,
+  ) async {
+    final storage = ref.read(localStorageServiceProvider);
+    await storage.setImageSaveSceneRule(scene, rule);
+    state = state.copyWith(
+      sceneRules: Map.unmodifiable({...state.sceneRules, scene: rule}),
+    );
   }
 }
 

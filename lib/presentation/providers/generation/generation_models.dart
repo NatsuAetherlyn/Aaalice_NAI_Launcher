@@ -176,6 +176,29 @@ class GeneratedImage {
     );
   }
 
+  /// 创建已按独立格式/脱敏规则落盘的图像副本，使历史与画布展示与磁盘文件一致。
+  GeneratedImage copyWithSavedResult({
+    required String path,
+    required Uint8List savedBytes,
+    bool clearMetadata = false,
+  }) {
+    return GeneratedImage(
+      id: id,
+      bytes: savedBytes,
+      width: width,
+      height: height,
+      createdAt: createdAt,
+      kind: kind,
+      metadata: clearMetadata ? null : metadata,
+      fixedTagUsageSnapshot: fixedTagUsageSnapshot,
+      comparisonSource: comparisonSource,
+      preserveOriginalBytesOnSave: preserveOriginalBytesOnSave,
+      fileNameSuffix: fileNameSuffix,
+      filePath: path,
+      postprocessError: postprocessError,
+    );
+  }
+
   /// 获取宽高比
   double get aspectRatio => width / height;
 

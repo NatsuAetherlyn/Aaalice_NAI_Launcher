@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/derivatives/derivative_registry.dart';
 import '../../../core/derivatives/derivative_render.dart';
+import '../../../core/save_format/image_save_scene_rule.dart';
 import '../../../core/services/native_share_service.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/image_share_sanitizer.dart';
@@ -21,11 +22,14 @@ import '../../../core/watermark/watermark_source_analysis.dart';
 import '../../../core/watermark/watermark_tone.dart';
 import '../../../data/models/watermark/watermark_settings.dart';
 import '../../adaptive/adaptive_layout.dart';
+import '../../providers/image_save_settings_provider.dart';
 import '../../providers/share_image_settings_provider.dart';
 import '../../providers/watermark_settings_provider.dart';
 import '../../router/app_routes.dart';
 import '../derivatives/derivative_copy_save_run.dart';
 import '../derivatives/derivative_copy_saver.dart';
+import '../settings/widgets/save_format/save_format_messages.dart';
+import '../settings/widgets/save_format/save_scene_rule_form.dart';
 import 'watermark_editor_controls.dart';
 import 'watermark_editor_preview.dart';
 
@@ -100,6 +104,8 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
   String? _draftImportedLogoPath;
   bool _loading = true;
   Object? _loadError;
+  ImageSaveSceneRule? _saveRuleOverride;
+  bool? _preserveMetadataOverride;
 
   bool get _saving => _saveRun != null;
 
@@ -425,6 +431,52 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
     );
   }
 
+  Future<void> _editSaveRule() async {
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final wmState = ref.read(watermarkSettingsProvider);
+    final currentRule =
+        _saveRuleOverride ?? saveSettings.ruleFor(ImageSaveScene.watermark);
+    final currentPreserve =
+        _preserveMetadataOverride ?? wmState.configuration.preserveMetadata;
+    final choice = await showSaveSceneRuleForm(
+      context,
+      scene: ImageSaveScene.watermark,
+      initialRule: currentRule,
+      defaultConfig: saveSettings.formatConfig,
+      initialPreserveMetadata: currentPreserve,
+      showSaveAsDefaultOption: !widget.defaultsOnly,
+      initialSaveAsDefault: true,
+    );
+    if (choice == null || !mounted) return;
+    final normalizedRule = choice.rule.copyWith(stripMetadata: false);
+    if (widget.defaultsOnly || choice.saveAsDefault) {
+      await ref
+          .read(imageSaveSettingsNotifierProvider.notifier)
+          .setSceneRule(ImageSaveScene.watermark, normalizedRule);
+      if (wmState.loadIssue == null &&
+          wmState.configuration.preserveMetadata != choice.preserveMetadata) {
+        await ref
+            .read(watermarkSettingsProvider.notifier)
+            .updateConfiguration(
+              wmState.configuration.copyWith(
+                preserveMetadata: choice.preserveMetadata,
+              ),
+            );
+      }
+      if (mounted) {
+        setState(() {
+          _saveRuleOverride = null;
+          _preserveMetadataOverride = null;
+        });
+      }
+    } else {
+      setState(() {
+        _saveRuleOverride = normalizedRule;
+        _preserveMetadataOverride = choice.preserveMetadata;
+      });
+    }
+  }
+
   Future<void> _saveCopy() async {
     if (_saving) return;
     if ((!_settings.textStyle.enabled ||
@@ -438,6 +490,16 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
       return;
     }
     final l10n = context.l10n;
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final effectiveRule =
+        _saveRuleOverride ?? saveSettings.ruleFor(ImageSaveScene.watermark);
+    final effectivePreserveMetadata =
+        _preserveMetadataOverride ??
+        ref.read(watermarkSettingsProvider).configuration.preserveMetadata;
+    final effectiveFormat = effectiveRule.resolveFormat(
+      saveSettings.formatConfig,
+      effectiveStripMetadata: !effectivePreserveMetadata,
+    );
     final run = DerivativeCopySaveRun(
       saver: ref.read(derivativeCopySaverProvider(DerivativeKind.watermark)),
       notices: DerivativeCopySaveNotices.capture(
@@ -452,11 +514,9 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
       sourceBytes: _sourceBytes,
       logoBytes: _logoBytes,
       settings: _settings,
-      preserveMetadata: ref
-          .read(watermarkSettingsProvider)
-          .configuration
-          .preserveMetadata,
+      preserveMetadata: effectivePreserveMetadata,
       sourceFileName: _sourceFileName,
+      formatConfig: effectiveFormat,
     );
     setState(() => _saveRun = run);
     final outcome = await run.save(
@@ -526,10 +586,13 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
     final stripMetadata = ref
         .read(shareImageSettingsProvider)
         .effectiveStripMetadataForCopyAndDrag;
+    // 渲染阶段已清除元数据时不再重复清理，避免将纯净 JPG 副本重新转回大体积 PNG。
+    final alreadyStripped =
+        result is WatermarkRenderResult && !result.metadataPreserved;
     final prepared = await ImageShareSanitizer.prepareForCopyOrDragInBackground(
       result.bytes,
       fileName: result.fileName,
-      stripMetadata: stripMetadata,
+      stripMetadata: stripMetadata && !alreadyStripped,
     );
     await NativeShareService.shareImage(
       bytes: prepared.bytes,
@@ -698,16 +761,25 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
     }
     return LayoutBuilder(
       builder: (context, constraints) {
+        final saveSettings = ref.watch(imageSaveSettingsNotifierProvider);
+        final effectiveRule =
+            _saveRuleOverride ?? saveSettings.ruleFor(ImageSaveScene.watermark);
+        final effectivePreserveMetadata =
+            _preserveMetadataOverride ??
+            ref.watch(watermarkSettingsProvider).configuration.preserveMetadata;
         final preview = _buildPreview();
         final controls = WatermarkEditorControls(
           settings: _settings,
           layout: _activeLayout,
           selectedLayer: _selectedLayer,
           logoAvailable: _logoImage != null,
-          preserveMetadata: ref
-              .watch(watermarkSettingsProvider)
-              .configuration
-              .preserveMetadata,
+          preserveMetadata: effectivePreserveMetadata,
+          outputFormatSummary: context.l10n.saveSceneRuleSummary(
+            effectiveRule,
+            defaultConfig: saveSettings.formatConfig,
+            preserveMetadata: effectivePreserveMetadata,
+          ),
+          onEditOutputFormat: _saving ? null : _editSaveRule,
           onOpenMetadataSettings: _openMetadataSettings,
           onSettingsChanged: _changeSettings,
           onLayoutChanged: _changeLayout,
@@ -760,6 +832,21 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
 
   Widget _buildActions() {
     final ready = _sourceImage != null && !_loading && _loadError == null;
+    final saveSettings = ref.watch(imageSaveSettingsNotifierProvider);
+    final effectiveRule =
+        _saveRuleOverride ?? saveSettings.ruleFor(ImageSaveScene.watermark);
+    final effectivePreserveMetadata =
+        _preserveMetadataOverride ??
+        ref.watch(watermarkSettingsProvider).configuration.preserveMetadata;
+    final effectiveFormat = effectiveRule.resolveFormat(
+      saveSettings.formatConfig,
+      effectiveStripMetadata: !effectivePreserveMetadata,
+    );
+    final formatTooltip = context.l10n.saveSceneRuleSummary(
+      effectiveRule,
+      defaultConfig: saveSettings.formatConfig,
+      preserveMetadata: effectivePreserveMetadata,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -812,6 +899,27 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
                     label: Text(context.l10n.watermark_setDefault),
                   ),
                 if (!widget.defaultsOnly) ...[
+                  if (compact)
+                    IconButton(
+                      key: const ValueKey('watermark-save-format-badge'),
+                      tooltip: formatTooltip,
+                      onPressed: _saving || !ready ? null : _editSaveRule,
+                      icon: Icon(
+                        effectivePreserveMetadata
+                            ? Icons.photo_filter_outlined
+                            : Icons.cleaning_services_outlined,
+                      ),
+                    )
+                  else ...[
+                    const SizedBox(width: 4),
+                    SaveSceneFormatBadge(
+                      key: const ValueKey('watermark-save-format-badge'),
+                      formatConfig: effectiveFormat,
+                      preserveMetadata: effectivePreserveMetadata,
+                      tooltip: formatTooltip,
+                      onPressed: _saving || !ready ? null : _editSaveRule,
+                    ),
+                  ],
                   const SizedBox(width: 8),
                   if (compact)
                     FilledButton.icon(

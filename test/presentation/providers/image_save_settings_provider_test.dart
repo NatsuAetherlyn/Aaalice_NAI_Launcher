@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
 import 'package:nai_launcher/core/save_format/image_save_format.dart';
+import 'package:nai_launcher/core/save_format/image_save_scene_rule.dart';
 import 'package:nai_launcher/core/save_naming/image_save_naming.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/presentation/providers/image_save_settings_provider.dart';
@@ -146,5 +147,36 @@ void main() {
     await notifier.setFormat(ImageSaveFileFormat.png);
     expect(storage.getSetting<String>(StorageKeys.imageSaveFormat), 'png');
     expect(storage.getSetting<int>(StorageKeys.imageSaveJpegQuality), 84);
+  });
+
+  test('分场景保存规则持久化并在重建容器后恢复', () async {
+    final container = createContainer();
+    final notifier = container.read(imageSaveSettingsNotifierProvider.notifier);
+
+    const dlssRule = ImageSaveSceneRule(
+      formatOverride: ImageSaveFormatConfig(
+        format: ImageSaveFileFormat.jpg,
+        jpegQuality: 88,
+        jpegEmbedMetadata: false,
+      ),
+      stripMetadata: true,
+    );
+    const watermarkRule = ImageSaveSceneRule(
+      formatOverride: ImageSaveFormatConfig(
+        format: ImageSaveFileFormat.jpg,
+        jpegQuality: 90,
+      ),
+    );
+
+    await notifier.setSceneRule(ImageSaveScene.dlss, dlssRule);
+    await notifier.setSceneRule(ImageSaveScene.watermark, watermarkRule);
+
+    final rebuilt = createContainer().read(imageSaveSettingsNotifierProvider);
+    expect(rebuilt.ruleFor(ImageSaveScene.dlss), dlssRule);
+    expect(rebuilt.ruleFor(ImageSaveScene.watermark), watermarkRule);
+    expect(
+      rebuilt.ruleFor(ImageSaveScene.mosaic),
+      ImageSaveSceneRule.followDefault,
+    );
   });
 }

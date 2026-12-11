@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/comfyui/seedvr2_support.dart';
+import '../../../core/save_format/image_save_scene_rule.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/nai_resolution_adapter.dart';
 import '../../../data/models/image/image_params.dart';
@@ -407,6 +408,12 @@ base class ImageUpscaleCoordinator {
     // Persisting before startup restore completes would evict older records.
     await generation.ensureGenerationHistoryRestored();
     final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final upscaleRule = saveSettings.ruleFor(ImageSaveScene.upscale);
+    final formatOverride = upscaleRule.isDefault
+        ? null
+        : upscaleRule.resolveFormat(saveSettings.formatConfig);
+    final embedMetadata = !upscaleRule.stripMetadata &&
+        (output.kind.isSeedVr2 ? settings.seedvr2EmbedNaiMetadata : true);
     await generation.registerExternalImage(
       output.bytes,
       params: params,
@@ -415,9 +422,9 @@ base class ImageUpscaleCoordinator {
       comparisonSourceImage: source,
       saveToLocal: saveSettings.autoSave,
       replaceCurrentDisplay: true,
-      embedNaiMetadata: output.kind.isSeedVr2
-          ? settings.seedvr2EmbedNaiMetadata
-          : true,
+      embedNaiMetadata: embedMetadata,
+      formatConfigOverride: formatOverride,
+      stripMetadata: upscaleRule.stripMetadata,
     );
   }
 

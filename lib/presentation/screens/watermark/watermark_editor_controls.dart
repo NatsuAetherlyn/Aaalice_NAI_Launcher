@@ -22,6 +22,8 @@ class WatermarkEditorControls extends StatelessWidget {
     required this.onLayoutChanged,
     required this.onSelectedLayerChanged,
     required this.onChooseLogo,
+    this.outputFormatSummary,
+    this.onEditOutputFormat,
   });
 
   final WatermarkSettings settings;
@@ -34,6 +36,8 @@ class WatermarkEditorControls extends StatelessWidget {
   final ValueChanged<WatermarkLayout> onLayoutChanged;
   final ValueChanged<WatermarkEditableLayer> onSelectedLayerChanged;
   final VoidCallback onChooseLogo;
+  final String? outputFormatSummary;
+  final VoidCallback? onEditOutputFormat;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +50,7 @@ class WatermarkEditorControls extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         ListTile(
+          key: const ValueKey('watermark-output-format-tile'),
           contentPadding: EdgeInsets.zero,
           leading: Icon(
             preserveMetadata
@@ -53,14 +58,36 @@ class WatermarkEditorControls extends StatelessWidget {
                 : Icons.remove_circle_outline,
           ),
           title: Text(
-            preserveMetadata
+            outputFormatSummary != null
+                ? context.l10n.settings_saveFormatSceneOutputTile
+                : preserveMetadata
                 ? context.l10n.watermark_metadataPreserved
                 : context.l10n.watermark_metadataRemoved,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          trailing: const Icon(Icons.settings_outlined),
-          onTap: onOpenMetadataSettings,
+          subtitle: outputFormatSummary != null
+              ? Text(
+                  outputFormatSummary!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                )
+              : null,
+          trailing: outputFormatSummary != null
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: context.l10n.settings_privacySharing,
+                      visualDensity: VisualDensity.compact,
+                      onPressed: onOpenMetadataSettings,
+                      icon: const Icon(Icons.settings_outlined, size: 20),
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                )
+              : const Icon(Icons.settings_outlined),
+          onTap: onEditOutputFormat ?? onOpenMetadataSettings,
         ),
         const SizedBox(height: 8),
         HorizontalActionStrip(

@@ -16293,4 +16293,63 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get saveFormat_continueExport => '保存先を選択…';
+
+  @override
+  String get settings_saveFormatPreserveMetadata => '生成メタデータを保持';
+
+  @override
+  String get settings_saveFormatPreserveMetadataSubtitle =>
+      'オフにすると PNG/JPG のいずれでもテキストチャンク・ステルス Alpha・JPEG EXIF を完全に消去します（SNS 投稿向け）。';
+
+  @override
+  String get settings_saveFormatSceneRules => '用途別の保存ルール';
+
+  @override
+  String get settings_saveFormatSceneRulesSubtitle =>
+      'DLSSNR 強化・透かし・モザイク・アップスケールごとに保存形式とメタデータ方針を設定';
+
+  @override
+  String get settings_saveFormatFollowDefault => 'デフォルトに従う';
+
+  @override
+  String settings_saveFormatFollowDefaultHint(String summary) {
+    return '現在はデフォルトの保存形式に従います：$summary';
+  }
+
+  @override
+  String get settings_saveFormatSceneDlss => 'DLSSNR 画像強化';
+
+  @override
+  String get settings_saveFormatSceneWatermark => '透かしコピー';
+
+  @override
+  String get settings_saveFormatSceneMosaic => 'モザイクコピー';
+
+  @override
+  String get settings_saveFormatSceneUpscale => '画像アップスケール';
+
+  @override
+  String get settings_saveFormatSceneOutputTile => '保存形式とメタデータ';
+
+  @override
+  String get settings_saveFormatCopyOutputTile => 'コピーの保存形式';
+
+  @override
+  String get settings_saveFormatRememberSceneDefault => 'この機能のデフォルト出力ルールとして保存';
+
+  @override
+  String settings_saveFormatSceneSummary(String format, String metadata) {
+    return '$format · $metadata';
+  }
+
+  @override
+  String settings_saveFormatSceneFollowSummary(String format, String metadata) {
+    return 'デフォルトに従う（$format） · $metadata';
+  }
+
+  @override
+  String get settings_saveFormatMetadataKept => 'メタデータ保持';
+
+  @override
+  String get settings_saveFormatMetadataCleared => 'メタデータ消去';
 }

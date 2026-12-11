@@ -4,6 +4,7 @@ import '../../../core/utils/localization_extension.dart';
 import '../../../data/models/mosaic/mosaic_settings.dart';
 import '../../widgets/common/horizontal_segmented_control.dart';
 import '../../widgets/common/labeled_slider_rows.dart';
+import '../settings/widgets/save_format/save_scene_rule_form.dart';
 import 'mosaic_editor_region_controls.dart';
 
 /// 马赛克编辑器右侧/底部参数控制面板。
@@ -28,6 +29,8 @@ class MosaicEditorControlsPanel extends StatelessWidget {
     required this.onSetSelectedBrushSize,
     required this.onDuplicateSelected,
     required this.onDeleteSelected,
+    this.outputFormatSummary,
+    this.onEditOutputFormat,
   });
 
   final MosaicSettings settings;
@@ -49,6 +52,8 @@ class MosaicEditorControlsPanel extends StatelessWidget {
   final ValueChanged<double> onSetSelectedBrushSize;
   final VoidCallback onDuplicateSelected;
   final VoidCallback onDeleteSelected;
+  final String? outputFormatSummary;
+  final VoidCallback? onEditOutputFormat;
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +114,18 @@ class MosaicEditorControlsPanel extends StatelessWidget {
       onChanged: (value) =>
           onChangeSettings(settings.copyWith(preserveMetadata: value)),
     ),
+    if (outputFormatSummary != null)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: SaveSceneFormatRow(
+          key: const ValueKey('mosaic-output-format-row'),
+          compact: true,
+          title: context.l10n.settings_saveFormatCopyOutputTile,
+          summary: outputFormatSummary!,
+          preserveMetadata: settings.preserveMetadata,
+          onTap: onEditOutputFormat,
+        ),
+      ),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
       secondary: const Icon(Icons.history_toggle_off_outlined),

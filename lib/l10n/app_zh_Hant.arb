@@ -8040,5 +8040,49 @@
     }
   },
   "saveFormat_rememberAsDefault": "設為預設儲存格式",
-  "saveFormat_continueExport": "選擇儲存位置…"
+  "saveFormat_continueExport": "選擇儲存位置…",
+  "settings_saveFormatPreserveMetadata": "保留生成中繼資料",
+  "settings_saveFormatPreserveMetadataSubtitle": "關閉後無論輸出 PNG 還是 JPG，都會徹底清除文字區塊、隱寫通道與 EXIF 中繼資料（適合分享社群）。",
+  "settings_saveFormatSceneRules": "分場景儲存規則",
+  "settings_saveFormatSceneRulesSubtitle": "為 DLSSNR 增強、浮水印、打碼與放大分別指定輸出格式及是否清除中繼資料",
+  "settings_saveFormatFollowDefault": "跟隨預設",
+  "settings_saveFormatFollowDefaultHint": "目前跟隨預設儲存格式：{summary}",
+  "@settings_saveFormatFollowDefaultHint": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatSceneDlss": "DLSSNR 影像增強",
+  "settings_saveFormatSceneWatermark": "浮水印副本",
+  "settings_saveFormatSceneMosaic": "打碼 / 遮罩副本",
+  "settings_saveFormatSceneUpscale": "影像放大",
+  "settings_saveFormatSceneOutputTile": "儲存格式與中繼資料",
+  "settings_saveFormatCopyOutputTile": "副本儲存格式",
+  "settings_saveFormatRememberSceneDefault": "同時設為此功能的預設輸出規則",
+  "settings_saveFormatSceneSummary": "{format} · {metadata}",
+  "@settings_saveFormatSceneSummary": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatSceneFollowSummary": "跟隨預設（{format}） · {metadata}",
+  "@settings_saveFormatSceneFollowSummary": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatMetadataKept": "保留中繼資料",
+  "settings_saveFormatMetadataCleared": "清除中繼資料"
 }

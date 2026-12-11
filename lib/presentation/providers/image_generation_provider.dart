@@ -7,6 +7,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/constants/model_capabilities.dart';
 import '../../core/platform/platform_capabilities.dart';
+import '../../core/save_format/image_save_format.dart';
+import '../../core/save_format/image_save_scene_rule.dart';
 import '../../core/services/android_foreground_task_service.dart';
 import '../../core/services/anlas_calculator.dart';
 import '../../core/services/character_conversion_service.dart';
@@ -87,6 +89,7 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
   _GenerationInvocation? _activeInvocation;
   int _runCounter = 0;
   int _activeRunId = 0;
+  bool _activeRunUsedAutoDlss = false;
   GenerationRunHandle? _activeRun;
   ImageGenerationCoordinator? _coordinator;
   final Map<String, String?> _persistedHistoryFilePaths = <String, String?>{};
@@ -517,9 +520,11 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     _streamPreviews.clear();
     _failedSnapshotKeys.clear();
     final dlss = ref.read(dlssProvider);
+    final dlssPostprocess = dlss.automaticSnapshot();
+    _activeRunUsedAutoDlss = dlssPostprocess != null;
     final coordinator = ImageGenerationCoordinator(
       apiService: ref.read(naiImageGenerationApiServiceProvider),
-      postprocess: dlss.automaticSnapshot(),
+      postprocess: dlssPostprocess,
       onPostprocessError: dlss.reportEnhancementError,
     );
     _coordinator = coordinator;
@@ -819,10 +824,35 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
         if (images.isNotEmpty) {
           final settings = ref.read(imageSaveSettingsNotifierProvider);
           if (settings.autoSave) {
-            await _saveImages(images, epoch: epoch);
+            final dlssRule = settings.ruleFor(ImageSaveScene.dlss);
+            if (_activeRunUsedAutoDlss && !dlssRule.isDefault) {
+              final dlssEnhanced = images
+                  .where((image) => image.postprocessError == null)
+                  .toList();
+              final fallbackOriginals = images
+                  .where((image) => image.postprocessError != null)
+                  .toList();
+              if (dlssEnhanced.isNotEmpty) {
+                await _saveImages(
+                  dlssEnhanced,
+                  epoch: epoch,
+                  formatConfigOverride: dlssRule.resolveFormat(
+                    settings.formatConfig,
+                  ),
+                  stripMetadata: dlssRule.stripMetadata,
+                );
+              }
+              if (fallbackOriginals.isNotEmpty) {
+                await _saveImages(fallbackOriginals, epoch: epoch);
+              }
+            } else {
+              await _saveImages(images, epoch: epoch);
+            }
           }
         }
+        _activeRunUsedAutoDlss = false;
       case GenerationCancelled():
+        _activeRunUsedAutoDlss = false;
         _previewPublication.clear();
         invocation.ended = const GenerationRunCancelled();
         _appendFailedSnapshots(event.runId);
@@ -836,6 +866,7 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
           clearStreamPreview: true,
         );
       case GenerationFailed(:final error):
+        _activeRunUsedAutoDlss = false;
         _previewPublication.clear();
         invocation.ended = GenerationRunFailed(error.toString());
         _appendFailedSnapshots(event.runId);
@@ -1175,6 +1206,8 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     bool embedNaiMetadata = true,
     String fileNameSuffix = '',
     DateTime? createdAt,
+    ImageSaveFormatConfig? formatConfigOverride,
+    bool stripMetadata = false,
   }) async {
     final image = await registerExternalImageEntry(
       imageBytes,
@@ -1190,6 +1223,8 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
       embedNaiMetadata: embedNaiMetadata,
       fileNameSuffix: fileNameSuffix,
       createdAt: createdAt,
+      formatConfigOverride: formatConfigOverride,
+      stripMetadata: stripMetadata,
     );
     return image?.filePath;
   }
@@ -1213,6 +1248,8 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     bool embedNaiMetadata = true,
     String fileNameSuffix = '',
     DateTime? createdAt,
+    ImageSaveFormatConfig? formatConfigOverride,
+    bool stripMetadata = false,
   }) async {
     assert(!addToDisplay || !replaceCurrentDisplay);
     if (_isDisposed) return null;
@@ -1263,6 +1300,8 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
         epoch: epoch,
         directoryPath: saveDirectoryPath,
         syncToGalleryIndex: syncToGalleryIndex,
+        formatConfigOverride: formatConfigOverride,
+        stripMetadata: stripMetadata,
       );
       image = result.images.first;
       return _deletedImageIds.contains(image.id) ? null : image;
@@ -1275,6 +1314,8 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
     required int epoch,
     String? directoryPath,
     bool syncToGalleryIndex = true,
+    ImageSaveFormatConfig? formatConfigOverride,
+    bool stripMetadata = false,
   }) async {
     if (!_isCurrentLifecycle(epoch)) {
       return GenerationSaveResult(images, const []);
@@ -1284,6 +1325,8 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
       images,
       directoryPath: directoryPath,
       syncToGalleryIndex: syncToGalleryIndex,
+      formatConfigOverride: formatConfigOverride,
+      stripMetadata: stripMetadata,
     );
     if (!_isCurrentLifecycle(epoch)) return result;
     final orphanedPaths = <String>[];

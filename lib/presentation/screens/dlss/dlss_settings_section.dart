@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/save_format/image_save_scene_rule.dart';
 import '../../../core/utils/localization_extension.dart';
 import '../../providers/dlss_provider.dart';
+import '../../providers/image_save_settings_provider.dart';
+import '../settings/widgets/save_format/save_format_messages.dart';
+import '../settings/widgets/save_format/save_scene_rule_form.dart';
 import '../settings/widgets/settings_card.dart';
 import 'dlss_environment_card.dart';
 import 'dlss_error_view.dart';
@@ -27,9 +31,30 @@ class _DlssSettingsSectionState extends ConsumerState<DlssSettingsSection> {
     });
   }
 
+  Future<void> _editSaveRule() async {
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final current = saveSettings.ruleFor(ImageSaveScene.dlss);
+    final choice = await showSaveSceneRuleForm(
+      context,
+      scene: ImageSaveScene.dlss,
+      initialRule: current,
+      defaultConfig: saveSettings.formatConfig,
+      initialPreserveMetadata: !current.stripMetadata,
+    );
+    if (choice == null || !mounted) return;
+    await ref
+        .read(imageSaveSettingsNotifierProvider.notifier)
+        .setSceneRule(
+          ImageSaveScene.dlss,
+          choice.rule.copyWith(stripMetadata: !choice.preserveMetadata),
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = ref.watch(dlssProvider);
+    final saveSettings = ref.watch(imageSaveSettingsNotifierProvider);
+    final dlssRule = saveSettings.ruleFor(ImageSaveScene.dlss);
     final l10n = context.l10n;
     final selected =
         controller.releases.where((r) => r.id == _selected).firstOrNull ??
@@ -63,6 +88,17 @@ class _DlssSettingsSectionState extends ConsumerState<DlssSettingsSection> {
                 onChanged: controller.enabled && !controller.busy
                     ? controller.setAutomatic
                     : null,
+              ),
+              SaveSceneFormatRow(
+                key: const Key('dlss-save-format'),
+                title: l10n.settings_saveFormatSceneOutputTile,
+                summary: l10n.saveSceneRuleSummary(
+                  dlssRule,
+                  defaultConfig: saveSettings.formatConfig,
+                  preserveMetadata: !dlssRule.stripMetadata,
+                ),
+                preserveMetadata: !dlssRule.stripMetadata,
+                onTap: _editSaveRule,
               ),
               if (controller.enhancementError != null)
                 Padding(

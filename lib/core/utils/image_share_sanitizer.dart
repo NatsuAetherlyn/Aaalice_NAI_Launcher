@@ -687,6 +687,13 @@ class ImageShareSanitizer {
     return temporary.rename(target.path);
   }
 
+  /// 同步清除 PNG 所有非像素元数据块与隐写 Alpha 最低位，供后台编码 isolate 复用。
+  static Uint8List sanitizePngSync(Uint8List bytes) => _sanitizePng(bytes);
+
+  /// 清除已解码图像上的文本块、ICC 与隐写 Alpha 最低位。
+  static img.Image stripDecodedImageMetadata(img.Image image) =>
+      _clearStealthAlphaLsb(image);
+
   static Uint8List _sanitizePng(Uint8List bytes) {
     try {
       final source = PngShareSource.parse(bytes);

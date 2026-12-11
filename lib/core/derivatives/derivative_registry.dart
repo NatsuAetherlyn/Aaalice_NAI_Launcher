@@ -48,14 +48,19 @@ class DerivativeKind {
       _derivativeFileName.hasMatch(p.basenameWithoutExtension(path));
 
   /// 来源文件名加本类后缀；超长时只截短来源部分，后缀是识别派生副本的依据。
-  String outputFileName(String sourceFileName) {
+  String outputFileName(String sourceFileName, {String extension = 'png'}) {
+    final normalizedExt = extension.trim().toLowerCase().replaceFirst(
+      RegExp(r'^\.'),
+      '',
+    );
+    final ext = normalizedExt.isEmpty ? 'png' : normalizedExt;
     final base = p.basenameWithoutExtension(p.basename(sourceFileName.trim()));
     final stem = FileNameSanitizer.segment(
       '$base$fileNameSuffix',
       fallback: 'image',
       protectedSuffix: fileNameSuffix,
     );
-    return '$stem.png';
+    return '$stem.$ext';
   }
 }
 

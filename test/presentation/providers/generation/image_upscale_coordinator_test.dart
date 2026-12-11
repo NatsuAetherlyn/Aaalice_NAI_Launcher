@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/comfyui/comfyui_models.dart';
 import 'package:nai_launcher/core/comfyui/seedvr2_support.dart';
+import 'package:nai_launcher/core/save_format/image_save_format.dart';
 import 'package:nai_launcher/data/models/image/image_params.dart';
 import 'package:nai_launcher/presentation/providers/comfyui/comfyui_provider.dart';
 import 'package:nai_launcher/presentation/providers/generation/image_upscale_coordinator.dart';
@@ -551,6 +552,8 @@ final class _RecordingImageGenerationNotifier extends ImageGenerationNotifier {
     bool embedNaiMetadata = true,
     String fileNameSuffix = '',
     DateTime? createdAt,
+    ImageSaveFormatConfig? formatConfigOverride,
+    bool stripMetadata = false,
   }) async {
     events.add('register');
     this.width = width;

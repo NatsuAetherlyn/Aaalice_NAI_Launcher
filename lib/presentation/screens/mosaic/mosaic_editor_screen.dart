@@ -7,11 +7,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/mosaic/mosaic_render_service.dart';
+import '../../../core/save_format/image_save_scene_rule.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/localization_extension.dart';
 import '../../../data/models/mosaic/mosaic_settings.dart';
+import '../../providers/image_save_settings_provider.dart';
 import '../../providers/mosaic_settings_provider.dart';
 import '../derivatives/derivative_copy_save_run.dart';
+import '../settings/widgets/save_format/save_format_messages.dart';
+import '../settings/widgets/save_format/save_scene_rule_form.dart';
 import 'mosaic_editor_actions_bar.dart';
 import 'mosaic_editor_controls.dart';
 import 'mosaic_editor_dialogs.dart';
@@ -77,6 +81,7 @@ class _MosaicEditorScreenState extends ConsumerState<MosaicEditorScreen> {
   Object? _previewError;
   int _processedEpoch = 0;
   int _regionSequence = 0;
+  ImageSaveSceneRule? _saveRuleOverride;
 
   bool get _saving => _saveRun != null;
 
@@ -411,6 +416,48 @@ class _MosaicEditorScreenState extends ConsumerState<MosaicEditorScreen> {
     ).showSnackBar(SnackBar(content: Text(context.l10n.mosaic_defaultSaved)));
   }
 
+  Future<void> _editSaveRule() async {
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final currentRule =
+        _saveRuleOverride ?? saveSettings.ruleFor(ImageSaveScene.mosaic);
+    final choice = await showSaveSceneRuleForm(
+      context,
+      scene: ImageSaveScene.mosaic,
+      initialRule: currentRule,
+      defaultConfig: saveSettings.formatConfig,
+      initialPreserveMetadata: _settings.preserveMetadata,
+      showSaveAsDefaultOption: !widget.defaultsOnly,
+      initialSaveAsDefault: true,
+    );
+    if (choice == null || !mounted) return;
+    final normalizedRule = choice.rule.copyWith(stripMetadata: false);
+    if (_settings.preserveMetadata != choice.preserveMetadata) {
+      _changeSettings(
+        _settings.copyWith(preserveMetadata: choice.preserveMetadata),
+      );
+    }
+    if (widget.defaultsOnly || choice.saveAsDefault) {
+      await ref
+          .read(imageSaveSettingsNotifierProvider.notifier)
+          .setSceneRule(ImageSaveScene.mosaic, normalizedRule);
+      final mosaicState = ref.read(mosaicSettingsProvider);
+      if (mosaicState.loadIssue == null &&
+          mosaicState.configuration.preserveMetadata !=
+              choice.preserveMetadata) {
+        await ref
+            .read(mosaicSettingsProvider.notifier)
+            .updateConfiguration(
+              mosaicState.configuration.copyWith(
+                preserveMetadata: choice.preserveMetadata,
+              ),
+            );
+      }
+      if (mounted) setState(() => _saveRuleOverride = null);
+    } else {
+      setState(() => _saveRuleOverride = normalizedRule);
+    }
+  }
+
   Future<void> _saveCopy() async {
     if (_saving) return;
     if (!_regions.any((region) => region.isUsable)) {
@@ -418,12 +465,20 @@ class _MosaicEditorScreenState extends ConsumerState<MosaicEditorScreen> {
       return;
     }
     final settings = _settings;
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final effectiveRule =
+        _saveRuleOverride ?? saveSettings.ruleFor(ImageSaveScene.mosaic);
+    final effectiveFormat = effectiveRule.resolveFormat(
+      saveSettings.formatConfig,
+      effectiveStripMetadata: !settings.preserveMetadata,
+    );
     final request = MosaicRenderRequest(
       sourceBytes: _sourceBytes,
       settings: settings,
       regions: _regions,
       preserveMetadata: settings.preserveMetadata,
       sourceFileName: _sourceFileName,
+      formatConfig: effectiveFormat,
     );
     await executeMosaicSaveCopy(
       context: context,
@@ -480,6 +535,18 @@ class _MosaicEditorScreenState extends ConsumerState<MosaicEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final saveSettings = ref.watch(imageSaveSettingsNotifierProvider);
+    final effectiveRule =
+        _saveRuleOverride ?? saveSettings.ruleFor(ImageSaveScene.mosaic);
+    final effectiveFormat = effectiveRule.resolveFormat(
+      saveSettings.formatConfig,
+      effectiveStripMetadata: !_settings.preserveMetadata,
+    );
+    final formatSummary = context.l10n.saveSceneRuleSummary(
+      effectiveRule,
+      defaultConfig: saveSettings.formatConfig,
+      preserveMetadata: _settings.preserveMetadata,
+    );
     final ready =
         _sourceImage != null &&
         !_loading &&
@@ -503,7 +570,10 @@ class _MosaicEditorScreenState extends ConsumerState<MosaicEditorScreen> {
               Expanded(
                 child: ExcludeFocus(
                   excluding: _saving,
-                  child: AbsorbPointer(absorbing: _saving, child: _buildBody()),
+                  child: AbsorbPointer(
+                    absorbing: _saving,
+                    child: _buildBody(outputFormatSummary: formatSummary),
+                  ),
                 ),
               ),
               MosaicEditorActionsBar(
@@ -517,6 +587,10 @@ class _MosaicEditorScreenState extends ConsumerState<MosaicEditorScreen> {
                 onReset: _reset,
                 onSaveDefaults: _saveDefaults,
                 onSaveCopy: _saveCopy,
+                formatConfig: effectiveFormat,
+                preserveMetadata: _settings.preserveMetadata,
+                formatTooltip: formatSummary,
+                onEditFormat: _editSaveRule,
               ),
             ],
           ),
@@ -525,7 +599,7 @@ class _MosaicEditorScreenState extends ConsumerState<MosaicEditorScreen> {
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody({required String outputFormatSummary}) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_loadError != null || _sourceImage == null) {
       return MosaicEditorErrorView(
@@ -581,6 +655,8 @@ class _MosaicEditorScreenState extends ConsumerState<MosaicEditorScreen> {
       onSetSelectedBrushSize: _setSelectedBrushSize,
       onDuplicateSelected: _duplicateSelected,
       onDeleteSelected: _deleteSelected,
+      outputFormatSummary: outputFormatSummary,
+      onEditOutputFormat: _saving ? null : _editSaveRule,
     );
     return MosaicEditorWorkspace(preview: preview, controls: controls);
   }

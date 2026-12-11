@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nai_launcher/core/derivatives/derivative_render.dart';
+import 'package:nai_launcher/core/save_format/image_save_format.dart';
+import 'package:nai_launcher/core/utils/exif_container.dart';
 import 'package:nai_launcher/core/watermark/watermark_render_service.dart';
 import 'package:nai_launcher/core/watermark/watermark_scene.dart';
 import 'package:nai_launcher/data/models/watermark/watermark_settings.dart';
@@ -268,6 +270,54 @@ void main() {
     final ifd = readImageIfd(pngExifPayload(result.bytes)!);
     expect(ifd.orientation, 1);
     expect(ifd.make, 'Aaalice Camera');
+  });
+
+  test('renders watermarked JPEG copy and honors preserveMetadata', () async {
+    final source = UnifiedMetadataParser.embedTextChunks(
+      await _solidPng(80, 60, const Color(0xFF203040)),
+      {
+        'Comment': jsonEncode({'prompt': 'watermarked jpg test', 'seed': 1234}),
+        'Software': 'NovelAI',
+      },
+    );
+    const jpgFormat = ImageSaveFormatConfig(
+      format: ImageSaveFileFormat.jpg,
+      jpegQuality: 88,
+      jpegEmbedMetadata: true,
+    );
+
+    final stripped = await WatermarkRenderService.render(
+      WatermarkRenderRequest(
+        sourceBytes: source,
+        sourceFileName: 'sample.png',
+        settings: const WatermarkSettings(),
+        preserveMetadata: false,
+        formatConfig: jpgFormat,
+      ),
+    );
+    expect(stripped.fileName, 'sample_watermarked.jpg');
+    expect(ExifContainer.isJpeg(stripped.bytes), isTrue);
+    expect(img.decodeJpg(stripped.bytes), isNotNull);
+    expect(
+      UnifiedMetadataParser.parseFromImage(stripped.bytes).success,
+      isFalse,
+    );
+
+    final kept = await WatermarkRenderService.render(
+      WatermarkRenderRequest(
+        sourceBytes: source,
+        sourceFileName: 'sample.png',
+        settings: const WatermarkSettings(),
+        preserveMetadata: true,
+        formatConfig: jpgFormat,
+      ),
+    );
+    expect(kept.fileName, 'sample_watermarked.jpg');
+    expect(ExifContainer.isJpeg(kept.bytes), isTrue);
+    final parsed = UnifiedMetadataParser.parseFromImage(kept.bytes);
+    expect(parsed.success, isTrue);
+    expect(parsed.metadata?.prompt, 'watermarked jpg test');
+    expect(parsed.metadata?.seed, 1234);
   });
 }
 

@@ -171,6 +171,8 @@ class GenerationResultLifecycleService {
     List<GeneratedImage> images, {
     String? directoryPath,
     bool syncToGalleryIndex = true,
+    ImageSaveFormatConfig? formatConfigOverride,
+    bool stripMetadata = false,
   }) async {
     String? rootPath;
     try {
@@ -188,6 +190,8 @@ class GenerationResultLifecycleService {
       return GenerationSaveResult(images, const []);
     }
 
+    final effectiveFormat = formatConfigOverride ?? dependencies.saveFormat;
+    final replaceSavedBytes = formatConfigOverride != null || stripMetadata;
     final updated = <GeneratedImage>[];
     final paths = <String>[];
     var systemGalleryExportFailureCount = 0;
@@ -198,7 +202,8 @@ class GenerationResultLifecycleService {
           imageBytes: image.bytes,
           preserveOriginalBytes: image.preserveOriginalBytesOnSave,
           naming: dependencies.saveNaming,
-          formatConfig: dependencies.saveFormat,
+          formatConfig: effectiveFormat,
+          stripMetadata: stripMetadata,
           context: SaveNameContext(
             createdAt: image.createdAt,
             imageId: image.id,
@@ -212,7 +217,15 @@ class GenerationResultLifecycleService {
         );
         final path = saved.path;
         paths.add(path);
-        updated.add(image.copyWithFilePath(path));
+        updated.add(
+          replaceSavedBytes
+              ? image.copyWithSavedResult(
+                  path: path,
+                  savedBytes: saved.bytes,
+                  clearMetadata: stripMetadata,
+                )
+              : image.copyWithFilePath(path),
+        );
         final publishToSystemGallery = dependencies.publishToSystemGallery;
         if (publishToSystemGallery != null) {
           try {

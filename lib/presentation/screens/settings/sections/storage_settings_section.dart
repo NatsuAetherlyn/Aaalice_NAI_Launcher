@@ -22,6 +22,7 @@ import '../widgets/cache_statistics_tile.dart';
 import '../widgets/data_source_cache_settings.dart';
 import '../widgets/gallery_cache_actions.dart';
 import '../widgets/save_format/save_format_tile.dart';
+import '../widgets/save_format/save_scene_rule_form.dart';
 import '../widgets/save_naming/save_naming_tile.dart';
 import '../widgets/settings_card.dart';
 import '../widgets/settings_page_layout.dart';
@@ -266,6 +267,7 @@ class _StorageSettingsSectionState
               ),
               const SaveNamingTile(),
               const SaveFormatTile(),
+              const SaveSceneRulesTile(),
               // 自动保存开关
               SwitchListTile(
                 secondary: const Icon(Icons.save_outlined),

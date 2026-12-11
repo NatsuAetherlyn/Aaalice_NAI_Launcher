@@ -12,6 +12,7 @@ import '../../data/services/metadata/unified_metadata_parser.dart';
 import '../utils/decoded_image_size.dart';
 import '../utils/exif_container.dart';
 import '../utils/exif_orientation.dart';
+import '../utils/image_share_sanitizer.dart';
 import '../utils/isolate_pool.dart';
 import 'image_save_format.dart';
 import 'novelai_exif_writer.dart';
@@ -19,22 +20,25 @@ import 'novelai_exif_writer.dart';
 /// 真实图像格式编码器（在后台 isolate 中执行，避免阻塞 UI 帧）。
 ///
 /// 始终输出与 [ImageSaveFormatConfig.format] 严格一致的真实容器字节：
-/// - PNG：源已是 PNG 时零重编码直通；源为 JPEG/WebP 等格式时真实解码并编码为 PNG，
-///   同时迁移可读的 NovelAI / EXIF 元数据。
+/// - PNG：源已是 PNG 且不需要剥离元数据时零重编码直通；需剥离元数据时清除所有
+///   非像素块与隐写 Alpha；源为 JPEG/WebP 等格式时真实解码并编码为 PNG，按设置
+///   迁移或剥离 NovelAI / EXIF 元数据。
 /// - JPG：真实解码、按 EXIF 方向转正、将透明通道按底色合成到不透明 RGB 后用
-///   [img.JpegEncoder] 编码为真实 JPEG（`FF D8 ... FF D9`），并按设置写入标准
-///   NovelAI EXIF APP1 元数据。
+///   [img.JpegEncoder] 编码为真实 JPEG（`FF D8 ... FF D9`），并按设置写入或省略
+///   标准 NovelAI EXIF APP1 元数据。
 class ImageSaveEncoder {
   ImageSaveEncoder._();
 
   /// 将 [sourceBytes] 编码为 [config] 指定的真实图像格式。
   ///
   /// [fallbackMetadata] 在源字节本身未携带可读元数据时用于补充 EXIF/PNG 文本块。
+  /// [stripMetadata] 为 `true` 时，无论 PNG 还是 JPG 都彻底清除所有生成元数据。
   static Future<Uint8List> encode({
     required Uint8List sourceBytes,
     required ImageSaveFormatConfig config,
     NaiImageMetadata? fallbackMetadata,
     bool preserveOriginalPngBytes = false,
+    bool stripMetadata = false,
   }) async {
     if (sourceBytes.isEmpty) {
       throw ArgumentError.value(
@@ -44,15 +48,19 @@ class ImageSaveEncoder {
       );
     }
 
-    // 快速路径：目标为 PNG 且源字节已经是有效 PNG，无需重编码。
-    if (config.isPng && ImageMetadataContainerCodec.isPngHeader(sourceBytes)) {
+    // 快速路径：目标为 PNG、无需剥离元数据且源字节已经是有效 PNG，无需重编码。
+    if (!stripMetadata &&
+        config.isPng &&
+        ImageMetadataContainerCodec.isPngHeader(sourceBytes)) {
       return sourceBytes;
     }
 
-    final fallbackFields = _buildFallbackFields(
-      sourceBytes: sourceBytes,
-      metadata: fallbackMetadata,
-    );
+    final fallbackFields = stripMetadata
+        ? null
+        : _buildFallbackFields(
+            sourceBytes: sourceBytes,
+            metadata: fallbackMetadata,
+          );
 
     final encoded = await ComputeGate().runCompute(
       _encodeInIsolate,
@@ -62,8 +70,9 @@ class ImageSaveEncoder {
         jpegQuality: config.jpegQuality,
         jpegChromaId: config.jpegChroma.id,
         jpegMatteId: config.jpegMatteBackground.id,
-        jpegEmbedMetadata: config.jpegEmbedMetadata,
+        jpegEmbedMetadata: !stripMetadata && config.jpegEmbedMetadata,
         preserveOriginalPngBytes: preserveOriginalPngBytes,
+        stripMetadata: stripMetadata,
         fallbackComment: fallbackFields?.comment,
         fallbackDescription: fallbackFields?.description,
         fallbackSoftware: fallbackFields?.software,
@@ -80,6 +89,7 @@ class ImageSaveEncoder {
     required ImageSaveFormatConfig config,
     NaiImageMetadata? fallbackMetadata,
     bool preserveOriginalPngBytes = false,
+    bool stripMetadata = false,
   }) {
     if (sourceBytes.isEmpty) {
       throw ArgumentError.value(
@@ -88,17 +98,24 @@ class ImageSaveEncoder {
         'Image bytes cannot be empty',
       );
     }
-    if (config.isPng && ImageMetadataContainerCodec.isPngHeader(sourceBytes)) {
+    if (!stripMetadata &&
+        config.isPng &&
+        ImageMetadataContainerCodec.isPngHeader(sourceBytes)) {
       return sourceBytes;
     }
-    final fallbackFields = _buildFallbackFields(
-      sourceBytes: sourceBytes,
-      metadata: fallbackMetadata,
-    );
+    final fallbackFields = stripMetadata
+        ? null
+        : _buildFallbackFields(
+            sourceBytes: sourceBytes,
+            metadata: fallbackMetadata,
+          );
     return _encodeCore(
       sourceBytes: sourceBytes,
-      config: config,
+      config: stripMetadata
+          ? config.copyWith(jpegEmbedMetadata: false)
+          : config,
       preserveOriginalPngBytes: preserveOriginalPngBytes,
+      stripMetadata: stripMetadata,
       fallbackFields: fallbackFields,
     );
   }
@@ -145,6 +162,7 @@ class _ImageEncodeRequest {
     required this.jpegMatteId,
     required this.jpegEmbedMetadata,
     required this.preserveOriginalPngBytes,
+    required this.stripMetadata,
     required this.fallbackComment,
     required this.fallbackDescription,
     required this.fallbackSoftware,
@@ -158,6 +176,7 @@ class _ImageEncodeRequest {
   final String jpegMatteId;
   final bool jpegEmbedMetadata;
   final bool preserveOriginalPngBytes;
+  final bool stripMetadata;
   final String? fallbackComment;
   final String? fallbackDescription;
   final String? fallbackSoftware;
@@ -171,9 +190,9 @@ TransferableTypedData _encodeInIsolate(_ImageEncodeRequest request) {
     jpegQuality: request.jpegQuality,
     jpegChroma: JpegChromaSubsampling.fromId(request.jpegChromaId),
     jpegMatteBackground: JpegMatteBackground.fromId(request.jpegMatteId),
-    jpegEmbedMetadata: request.jpegEmbedMetadata,
+    jpegEmbedMetadata: !request.stripMetadata && request.jpegEmbedMetadata,
   );
-  final fallbackFields = request.fallbackComment == null
+  final fallbackFields = request.stripMetadata || request.fallbackComment == null
       ? null
       : _MetadataFields(
           comment: request.fallbackComment!,
@@ -185,6 +204,7 @@ TransferableTypedData _encodeInIsolate(_ImageEncodeRequest request) {
     sourceBytes: sourceBytes,
     config: config,
     preserveOriginalPngBytes: request.preserveOriginalPngBytes,
+    stripMetadata: request.stripMetadata,
     fallbackFields: fallbackFields,
   );
   return TransferableTypedData.fromList([encoded]);
@@ -194,18 +214,22 @@ Uint8List _encodeCore({
   required Uint8List sourceBytes,
   required ImageSaveFormatConfig config,
   required bool preserveOriginalPngBytes,
+  required bool stripMetadata,
   required _MetadataFields? fallbackFields,
 }) {
   return switch (config.format) {
     ImageSaveFileFormat.png => _encodeToPng(
       sourceBytes: sourceBytes,
       preserveOriginalPngBytes: preserveOriginalPngBytes,
+      stripMetadata: stripMetadata,
       fallbackFields: fallbackFields,
     ),
     ImageSaveFileFormat.jpg => _encodeToJpeg(
       sourceBytes: sourceBytes,
-      config: config,
-      fallbackFields: fallbackFields,
+      config: stripMetadata
+          ? config.copyWith(jpegEmbedMetadata: false)
+          : config,
+      fallbackFields: stripMetadata ? null : fallbackFields,
     ),
   };
 }
@@ -213,10 +237,12 @@ Uint8List _encodeCore({
 Uint8List _encodeToPng({
   required Uint8List sourceBytes,
   required bool preserveOriginalPngBytes,
+  required bool stripMetadata,
   required _MetadataFields? fallbackFields,
 }) {
   if (ImageMetadataContainerCodec.isPngHeader(sourceBytes)) {
-    return sourceBytes;
+    if (!stripMetadata) return sourceBytes;
+    return ImageShareSanitizer.sanitizePngSync(sourceBytes);
   }
 
   final decoded = ExifOrientation.decodeUpright(sourceBytes);
@@ -224,12 +250,17 @@ Uint8List _encodeToPng({
     throw const FormatException('Failed to decode source image for PNG export');
   }
 
+  if (stripMetadata) {
+    decoded.exif.clear();
+    ImageShareSanitizer.stripDecodedImageMetadata(decoded);
+  }
+
   var pngBytes = Uint8List.fromList(img.encodePng(decoded));
   if (!ImageMetadataContainerCodec.isPngHeader(pngBytes)) {
     throw const FormatException('Encoded PNG bytes have an invalid header');
   }
 
-  if (preserveOriginalPngBytes) {
+  if (stripMetadata || preserveOriginalPngBytes) {
     return pngBytes;
   }
 

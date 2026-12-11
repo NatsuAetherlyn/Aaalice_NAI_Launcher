@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/save_format/image_save_format.dart';
 import '../../../core/utils/localization_extension.dart';
+import '../settings/widgets/save_format/save_scene_rule_form.dart';
 
-/// 马赛克编辑器底部操作栏（撤销/重做/重置/设为默认/保存副本）。
+/// 马赛克编辑器底部操作栏（撤销/重做/重置/设为默认/格式/保存副本）。
 class MosaicEditorActionsBar extends StatelessWidget {
   const MosaicEditorActionsBar({
     super.key,
@@ -16,6 +18,10 @@ class MosaicEditorActionsBar extends StatelessWidget {
     required this.onReset,
     required this.onSaveDefaults,
     required this.onSaveCopy,
+    this.formatConfig,
+    this.preserveMetadata = false,
+    this.formatTooltip,
+    this.onEditFormat,
   });
 
   final bool ready;
@@ -28,6 +34,10 @@ class MosaicEditorActionsBar extends StatelessWidget {
   final VoidCallback onReset;
   final VoidCallback onSaveDefaults;
   final VoidCallback onSaveCopy;
+  final ImageSaveFormatConfig? formatConfig;
+  final bool preserveMetadata;
+  final String? formatTooltip;
+  final VoidCallback? onEditFormat;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +92,15 @@ class MosaicEditorActionsBar extends StatelessWidget {
                     label: Text(context.l10n.mosaic_saveDefaults),
                   ),
                 if (!defaultsOnly) ...[
+                  if (formatConfig != null && onEditFormat != null)
+                    SaveSceneFormatBadge(
+                      key: const ValueKey('mosaic-save-format-badge'),
+                      formatConfig: formatConfig!,
+                      preserveMetadata: preserveMetadata,
+                      tooltip: formatTooltip ?? '',
+                      compact: compact,
+                      onPressed: saving || !ready ? null : onEditFormat,
+                    ),
                   const SizedBox(width: 8),
                   FilledButton.icon(
                     onPressed: saving || !ready ? null : onSaveCopy,
