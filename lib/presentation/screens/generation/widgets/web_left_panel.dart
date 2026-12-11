@@ -10,6 +10,7 @@ import '../../../providers/generation/generation_panel_expansion_provider.dart';
 import '../../../providers/image_generation_provider.dart';
 import '../../../providers/layout_state_provider.dart';
 import '../../../widgets/character/inline_character_section.dart';
+import '../../../widgets/generation/save_format_quick_chip.dart';
 import '../../../widgets/raster_cache/raster_cache_boundary.dart';
 import 'collapsed_panel.dart';
 import 'generation_controls/generation_controls.dart';
@@ -288,21 +289,32 @@ class _WebLeftPanelState extends ConsumerState<WebLeftPanel>
                                     ),
                                   ),
                                 ),
-                                child: const SingleChildScrollView(
-                                  padding: EdgeInsets.all(12),
+                                child: SingleChildScrollView(
+                                  padding: const EdgeInsets.all(12),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
-                                      ModelSection(),
-                                      SizedBox(height: 10),
-                                      SamplerSection(),
-                                      SizedBox(height: 10),
-                                      NoiseScheduleSection(),
-                                      SizedBox(height: 10),
-                                      StepsSection(),
-                                      CfgScaleSection(),
-                                      AdvancedSamplingOptions(),
+                                      const ModelSection(),
+                                      const SizedBox(height: 10),
+                                      const SamplerSection(),
+                                      const SizedBox(height: 10),
+                                      const NoiseScheduleSection(),
+                                      const SizedBox(height: 10),
+                                      const StepsSection(),
+                                      const CfgScaleSection(),
+                                      const AdvancedSamplingOptions(),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: ParamSectionTitle(
+                                              context.l10n.settings_saveFormat,
+                                            ),
+                                          ),
+                                          const SaveFormatQuickChip(),
+                                        ],
+                                      ),
                                     ],
                                   ),
                                 ),

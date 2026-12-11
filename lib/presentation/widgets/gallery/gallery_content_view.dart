@@ -435,8 +435,13 @@ const _leavesGallery = {
   LocalImageContextAction.upscale,
 };
 
-// 这些操作会移动或删除文件，查看器里的图片列表不会跟着更新，所以右键菜单不提供
-const _hiddenInViewer = {ImageCardActionId.classify, ImageCardActionId.delete};
+// 这些操作会移动或删除文件，查看器里的图片列表不会跟着更新，所以右键菜单不提供；
+// saveAs 已由查看器顶栏与内置右键菜单单独挂载，避免重复项。
+const _hiddenInViewer = {
+  ImageCardActionId.classify,
+  ImageCardActionId.delete,
+  ImageCardActionId.saveAs,
+};
 
 /// 本地画廊内容视图
 class LocalGalleryContentView extends ConsumerWidget {
@@ -565,6 +570,12 @@ class LocalGalleryContentView extends ConsumerWidget {
               : (data) => send(
                   (data as LocalImageDetailData).record,
                   LocalImageContextAction.addToAlbum,
+                ),
+          onSaveAs: send == null
+              ? null
+              : (data) => send(
+                  (data as LocalImageDetailData).record,
+                  LocalImageContextAction.saveAs,
                 ),
           contextMenuActions: send == null
               ? null

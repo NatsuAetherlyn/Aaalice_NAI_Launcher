@@ -7978,5 +7978,67 @@
   "settings_lightTheme": "淺色主題",
   "settings_darkTheme": "深色主題",
   "settings_selectLightTheme": "選擇淺色主題",
-  "settings_selectDarkTheme": "選擇深色主題"
+  "settings_selectDarkTheme": "選擇深色主題",
+  "settings_saveFormat": "儲存格式",
+  "settings_saveFormatPngSummary": "PNG · 無損原圖（保留透明色版與完整中繼資料）",
+  "settings_saveFormatJpgSummary": "JPG · 畫質 {quality}% · {chroma} · {metadata}",
+  "@settings_saveFormatJpgSummary": {
+    "placeholders": {
+      "quality": {
+        "type": "int"
+      },
+      "chroma": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatMetadataIncluded": "嵌入 EXIF 中繼資料",
+  "settings_saveFormatMetadataExcluded": "不含中繼資料",
+  "settings_saveFormatSection": "輸出格式",
+  "settings_saveFormatPngDescription": "無損 PNG，完整保留透明色版與 NovelAI 文字塊／隱寫中繼資料。",
+  "settings_saveFormatJpgDescription": "真實重新編碼為 JPEG 格式以大幅縮減檔案大小；透明區域會依下方底色合成。",
+  "settings_saveFormatJpegSection": "JPEG 編碼參數",
+  "settings_saveFormatJpegQuality": "壓縮畫質",
+  "settings_saveFormatJpegChroma": "色度取樣",
+  "settings_saveFormatJpegChroma444": "4:4:4 高保真",
+  "settings_saveFormatJpegChroma420": "4:2:0 標準體積",
+  "settings_saveFormatJpegChromaHint": "4:4:4 更適合保留動漫線稿與紅藍細節；4:2:0 可進一步縮減檔案體積。",
+  "settings_saveFormatJpegMatte": "透明區域底色",
+  "settings_saveFormatJpegMatteWhite": "白色",
+  "settings_saveFormatJpegMatteBlack": "黑色",
+  "settings_saveFormatJpegEmbedMetadata": "嵌入 NovelAI 中繼資料 (EXIF)",
+  "settings_saveFormatJpegEmbedMetadataSubtitle": "將生成參數寫入標準 EXIF UserComment，本地圖庫與 NovelAI 仍可讀取提示詞與種子。",
+  "settings_saveFormatRestoreDefaults": "還原預設",
+  "saveFormat_quickTooltip": "儲存格式：{summary}\n點擊切換格式或調整編碼參數",
+  "@saveFormat_quickTooltip": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "saveFormat_pngMenuOption": "PNG · 無損原圖",
+  "saveFormat_jpgMenuOption": "JPG · 畫質 {quality}%",
+  "@saveFormat_jpgMenuOption": {
+    "placeholders": {
+      "quality": {
+        "type": "int"
+      }
+    }
+  },
+  "saveFormat_moreSettings": "格式與編碼參數…",
+  "saveFormat_exportDialogTitle": "選擇匯出格式",
+  "saveFormat_exportBatchHint": "將套用到已選取的 {count} 張圖片",
+  "@saveFormat_exportBatchHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "saveFormat_rememberAsDefault": "設為預設儲存格式",
+  "saveFormat_continueExport": "選擇儲存位置…"
 }

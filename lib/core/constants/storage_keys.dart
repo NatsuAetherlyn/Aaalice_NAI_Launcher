@@ -149,6 +149,13 @@ class StorageKeys {
   static const String imageSaveFolderTemplate = 'image_save_folder_template';
   static const String imageSaveFileNameTemplate =
       'image_save_file_name_template';
+  static const String imageSaveFormat = 'image_save_format';
+  static const String imageSaveJpegQuality = 'image_save_jpeg_quality';
+  static const String imageSaveJpegChroma = 'image_save_jpeg_chroma';
+  static const String imageSaveJpegMatteBackground =
+      'image_save_jpeg_matte_background';
+  static const String imageSaveJpegEmbedMetadata =
+      'image_save_jpeg_embed_metadata';
   static const String imageStraightAlpha = 'image_straight_alpha';
   static const String shareStripMetadata = 'share_strip_metadata';
   static const String shareWatermark = 'share_watermark';

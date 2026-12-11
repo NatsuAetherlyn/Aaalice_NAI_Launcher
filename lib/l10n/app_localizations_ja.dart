@@ -16192,4 +16192,106 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_selectDarkTheme => 'ダークテーマを選択';
+
+  @override
+  String get settings_saveFormat => '保存形式';
+
+  @override
+  String get settings_saveFormatPngSummary =>
+      'PNG · ロスレス（透過と完全なメタデータを保持）';
+
+  @override
+  String settings_saveFormatJpgSummary(
+    int quality,
+    String chroma,
+    String metadata,
+  ) {
+    return 'JPG · 画質 $quality% · $chroma · $metadata';
+  }
+
+  @override
+  String get settings_saveFormatMetadataIncluded => 'EXIF メタデータあり';
+
+  @override
+  String get settings_saveFormatMetadataExcluded => 'メタデータなし';
+
+  @override
+  String get settings_saveFormatSection => '出力形式';
+
+  @override
+  String get settings_saveFormatPngDescription =>
+      'ロスレス PNG として保存し、透過と NovelAI メタデータをそのまま保持します。';
+
+  @override
+  String get settings_saveFormatJpgDescription =>
+      '実際の JPEG 形式で再エンコードし、ファイルサイズを大幅に削減します。透過部分は背景色で合成されます。';
+
+  @override
+  String get settings_saveFormatJpegSection => 'JPEG エンコード設定';
+
+  @override
+  String get settings_saveFormatJpegQuality => '画質';
+
+  @override
+  String get settings_saveFormatJpegChroma => 'クロマサブサンプリング';
+
+  @override
+  String get settings_saveFormatJpegChroma444 => '4:4:4（高精細）';
+
+  @override
+  String get settings_saveFormatJpegChroma420 => '4:2:0（省容量）';
+
+  @override
+  String get settings_saveFormatJpegChromaHint =>
+      '4:4:4 は線画や赤・青の輪郭を鮮明に保ち、4:2:0 は容量をさらに抑えます。';
+
+  @override
+  String get settings_saveFormatJpegMatte => '透過部分の背景色';
+
+  @override
+  String get settings_saveFormatJpegMatteWhite => '白';
+
+  @override
+  String get settings_saveFormatJpegMatteBlack => '黒';
+
+  @override
+  String get settings_saveFormatJpegEmbedMetadata =>
+      'NovelAI メタデータを EXIF に埋め込む';
+
+  @override
+  String get settings_saveFormatJpegEmbedMetadataSubtitle =>
+      '生成パラメータを EXIF UserComment に書き込み、ギャラリーや NovelAI から引き続き読み取れるようにします。';
+
+  @override
+  String get settings_saveFormatRestoreDefaults => 'デフォルトに戻す';
+
+  @override
+  String saveFormat_quickTooltip(String summary) {
+    return '保存形式：$summary\nクリックして形式を切替・設定';
+  }
+
+  @override
+  String get saveFormat_pngMenuOption => 'PNG · ロスレス';
+
+  @override
+  String saveFormat_jpgMenuOption(int quality) {
+    return 'JPG · 画質 $quality%';
+  }
+
+  @override
+  String get saveFormat_moreSettings => '形式とエンコード設定…';
+
+  @override
+  String get saveFormat_exportDialogTitle => '書き出し形式を選択';
+
+  @override
+  String saveFormat_exportBatchHint(int count) {
+    return '選択した $count 枚の画像に適用されます';
+  }
+
+  @override
+  String get saveFormat_rememberAsDefault => 'デフォルトの保存形式として保存';
+
+  @override
+  String get saveFormat_continueExport => '保存先を選択…';
 }

@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 
+import 'package:path/path.dart' as p;
+
 import '../platform/platform_capabilities.dart';
+import '../utils/media_mime_type.dart';
 import 'android_media_store_service.dart';
 
 /// Mirrors images already saved to the app gallery into the system gallery,
@@ -23,10 +26,24 @@ class SystemGalleryPublisher {
 
   bool get isActive => capabilities.supportsSystemGalleryExport && syncEnabled;
 
+  Future<SystemGalleryPublishOutcome> publishImage({
+    required Uint8List bytes,
+    required String fileName,
+    String? mimeType,
+  }) {
+    final resolvedMimeType =
+        mimeType ??
+        mediaMimeTypeForExtension(
+          p.extension(fileName),
+          fallback: 'image/png',
+        );
+    return _publish(() => _writeImage(bytes, fileName, resolvedMimeType));
+  }
+
   Future<SystemGalleryPublishOutcome> publishPng({
     required Uint8List bytes,
     required String fileName,
-  }) => _publish(() => _writeImage(bytes, fileName, 'image/png'));
+  }) => publishImage(bytes: bytes, fileName: fileName, mimeType: 'image/png');
 
   Future<SystemGalleryPublishOutcome> publishFile({
     required String sourcePath,

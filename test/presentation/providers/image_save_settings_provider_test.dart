@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:nai_launcher/core/constants/storage_keys.dart';
+import 'package:nai_launcher/core/save_format/image_save_format.dart';
 import 'package:nai_launcher/core/save_naming/image_save_naming.dart';
 import 'package:nai_launcher/core/storage/local_storage_service.dart';
 import 'package:nai_launcher/presentation/providers/image_save_settings_provider.dart';
@@ -113,5 +114,37 @@ void main() {
       storage.getSetting<String>(StorageKeys.imageSaveFileNameTemplate),
       ImageSaveNaming.defaultFileNameTemplate,
     );
+  });
+
+  test('保存格式默认 PNG，修改为 JPG 后全部参数持久化并在重建容器后恢复', () async {
+    final container = createContainer();
+    expect(
+      container.read(imageSaveSettingsNotifierProvider).formatConfig,
+      ImageSaveFormatConfig.standard,
+    );
+
+    final notifier = container.read(imageSaveSettingsNotifierProvider.notifier);
+    const custom = ImageSaveFormatConfig(
+      format: ImageSaveFileFormat.jpg,
+      jpegQuality: 84,
+      jpegChroma: JpegChromaSubsampling.yuv420,
+      jpegMatteBackground: JpegMatteBackground.black,
+      jpegEmbedMetadata: false,
+    );
+
+    await notifier.setFormatConfig(custom);
+
+    expect(
+      container.read(imageSaveSettingsNotifierProvider).formatConfig,
+      custom,
+    );
+    expect(
+      createContainer().read(imageSaveSettingsNotifierProvider).formatConfig,
+      custom,
+    );
+
+    await notifier.setFormat(ImageSaveFileFormat.png);
+    expect(storage.getSetting<String>(StorageKeys.imageSaveFormat), 'png');
+    expect(storage.getSetting<int>(StorageKeys.imageSaveJpegQuality), 84);
   });
 }

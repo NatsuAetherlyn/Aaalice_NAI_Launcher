@@ -180,6 +180,14 @@ class _LocalGalleryScreenState extends ConsumerState<LocalGalleryScreen> {
         iconColor: theme.colorScheme.tertiary,
       ),
       ImageCardAction(
+        id: ImageCardActionId.saveAs,
+        supportsBatch: true,
+        icon: Icons.save_as_outlined,
+        label: l10n.image_saveAsToFolder,
+        invoke: () => _actions.saveSelectedAsToFolder(ids),
+        iconColor: theme.colorScheme.primary,
+      ),
+      ImageCardAction(
         id: ImageCardActionId.edit,
         supportsBatch: true,
         icon: Icons.edit_outlined,

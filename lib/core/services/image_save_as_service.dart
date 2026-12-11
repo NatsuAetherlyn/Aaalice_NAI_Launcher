@@ -4,8 +4,11 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 
 import '../../data/models/gallery/nai_image_metadata.dart';
+import '../save_format/image_save_encoder.dart';
+import '../save_format/image_save_format.dart';
 import '../save_naming/image_save_naming.dart';
 import '../save_naming/save_name_context.dart';
+import '../utils/image_file_signature.dart';
 import '../utils/image_save_utils.dart';
 import 'file_export_service.dart';
 
@@ -61,33 +64,37 @@ class ImageSaveAsService {
   ImageSaveAsService._();
 
   static const String mimeType = 'image/png';
-  static const List<String> _allowedExtensions = ['png'];
 
   /// Returns the saved location, or null when the user cancels the dialog.
   static Future<String?> saveOne(
     ImageSaveAsSource source, {
     required String dialogTitle,
     required ImageSaveNaming naming,
+    ImageSaveFormatConfig formatConfig = ImageSaveFormatConfig.standard,
     bool preventOverwrite = false,
   }) async {
     final sourcePath = await _existingFilePath(source);
-    if (sourcePath != null) {
+    if (sourcePath != null && _canCopyPathDirectly(sourcePath, formatConfig)) {
       return FileExportService.saveFileFromPath(
         sourcePath: sourcePath,
         fileName: p.basename(sourcePath),
         dialogTitle: dialogTitle,
-        mimeType: mimeType,
-        allowedExtensions: _allowedExtensions,
+        mimeType: formatConfig.mimeType,
+        allowedExtensions: formatConfig.allowedExtensions,
         preventOverwrite: preventOverwrite,
       );
     }
-    final prepared = await _prepareBytes(source, naming: naming);
+    final prepared = await _prepareBytes(
+      source,
+      naming: naming,
+      formatConfig: formatConfig,
+    );
     return FileExportService.saveBytes(
       bytes: prepared.bytes,
       fileName: prepared.fileName,
       dialogTitle: dialogTitle,
-      mimeType: mimeType,
-      allowedExtensions: _allowedExtensions,
+      mimeType: formatConfig.mimeType,
+      allowedExtensions: formatConfig.allowedExtensions,
       preventOverwrite: preventOverwrite,
     );
   }
@@ -100,24 +107,46 @@ class ImageSaveAsService {
     ImageSaveAsSource source, {
     required String directory,
     required ImageSaveNaming naming,
+    ImageSaveFormatConfig formatConfig = ImageSaveFormatConfig.standard,
     int index = 0,
   }) async {
     final sourcePath = await _existingFilePath(source);
-    if (sourcePath != null) {
+    if (sourcePath != null && _canCopyPathDirectly(sourcePath, formatConfig)) {
       return FileExportService.writeFileToDirectory(
         directory: directory,
         sourcePath: sourcePath,
         fileName: p.basename(sourcePath),
-        mimeType: mimeType,
+        mimeType: formatConfig.mimeType,
       );
     }
-    final prepared = await _prepareBytes(source, naming: naming, index: index);
+    final prepared = await _prepareBytes(
+      source,
+      naming: naming,
+      formatConfig: formatConfig,
+      index: index,
+    );
     return FileExportService.writeBytesToDirectory(
       directory: directory,
       bytes: prepared.bytes,
       fileName: prepared.fileName,
-      mimeType: mimeType,
+      mimeType: formatConfig.mimeType,
     );
+  }
+
+  // Only PNG -> PNG copies can bypass decoding without risking mismatched container bytes.
+  static bool _canCopyPathDirectly(
+    String sourcePath,
+    ImageSaveFormatConfig formatConfig,
+  ) =>
+      formatConfig.isPng && p.extension(sourcePath).toLowerCase() == '.png';
+
+  static bool _needsFormatEncoding(
+    Uint8List bytes,
+    ImageSaveFormatConfig formatConfig,
+  ) {
+    if (!formatConfig.isPng) return true;
+    final detected = detectImageExtensionFromHeader(bytes);
+    return detected != null && detected != '.png';
   }
 
   // A gallery copy deleted after generation still exports from memory.
@@ -130,6 +159,7 @@ class ImageSaveAsService {
   static Future<({Uint8List bytes, String fileName})> _prepareBytes(
     ImageSaveAsSource source, {
     required ImageSaveNaming naming,
+    required ImageSaveFormatConfig formatConfig,
     int index = 0,
   }) async {
     final original = await source.loadBytes();
@@ -142,11 +172,14 @@ class ImageSaveAsService {
       metadata: source.metadata,
     );
     final filePath = source.filePath;
+    // Resolve the suggested name from pre-encoding bytes so metadata-based
+    // naming templates still work when EXIF embedding is turned off for JPEG.
     final fileName = filePath != null && filePath.isNotEmpty
-        ? p.basename(filePath)
+        ? formatConfig.applyExtension(p.basename(filePath))
         : await ImageSaveUtils.galleryFileName(
             bytes: prepared.bytes,
             naming: naming,
+            fileExtension: formatConfig.extension,
             context: prepared.namingContext(
               SaveNameContext(
                 createdAt: source.createdAt ?? DateTime.now(),
@@ -156,6 +189,14 @@ class ImageSaveAsService {
               ),
             ),
           );
-    return (bytes: prepared.bytes, fileName: fileName);
+    final encodedBytes = _needsFormatEncoding(prepared.bytes, formatConfig)
+        ? await ImageSaveEncoder.encode(
+            sourceBytes: prepared.bytes,
+            config: formatConfig,
+            fallbackMetadata: source.metadata,
+            preserveOriginalPngBytes: source.preserveOriginalBytes,
+          )
+        : prepared.bytes;
+    return (bytes: encodedBytes, fileName: fileName);
   }
 }

@@ -16637,4 +16637,106 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_selectDarkTheme => 'Select Dark Theme';
+
+  @override
+  String get settings_saveFormat => 'Save Format';
+
+  @override
+  String get settings_saveFormatPngSummary =>
+      'PNG · Lossless (keeps alpha & full metadata)';
+
+  @override
+  String settings_saveFormatJpgSummary(
+    int quality,
+    String chroma,
+    String metadata,
+  ) {
+    return 'JPG · Quality $quality% · $chroma · $metadata';
+  }
+
+  @override
+  String get settings_saveFormatMetadataIncluded => 'EXIF metadata';
+
+  @override
+  String get settings_saveFormatMetadataExcluded => 'No metadata';
+
+  @override
+  String get settings_saveFormatSection => 'Image Format';
+
+  @override
+  String get settings_saveFormatPngDescription =>
+      'Lossless PNG preserves transparency and full NovelAI generation metadata.';
+
+  @override
+  String get settings_saveFormatJpgDescription =>
+      'Re-encodes as real JPEG for much smaller files. Transparency is flattened onto the selected background.';
+
+  @override
+  String get settings_saveFormatJpegSection => 'JPEG Encoding';
+
+  @override
+  String get settings_saveFormatJpegQuality => 'Quality';
+
+  @override
+  String get settings_saveFormatJpegChroma => 'Chroma Subsampling';
+
+  @override
+  String get settings_saveFormatJpegChroma444 => '4:4:4 (Sharp)';
+
+  @override
+  String get settings_saveFormatJpegChroma420 => '4:2:0 (Compact)';
+
+  @override
+  String get settings_saveFormatJpegChromaHint =>
+      '4:4:4 keeps anime lineart and red/blue details crisp; 4:2:0 reduces file size further.';
+
+  @override
+  String get settings_saveFormatJpegMatte => 'Transparent Background';
+
+  @override
+  String get settings_saveFormatJpegMatteWhite => 'White';
+
+  @override
+  String get settings_saveFormatJpegMatteBlack => 'Black';
+
+  @override
+  String get settings_saveFormatJpegEmbedMetadata =>
+      'Embed NovelAI EXIF Metadata';
+
+  @override
+  String get settings_saveFormatJpegEmbedMetadataSubtitle =>
+      'Writes generation parameters to EXIF UserComment so the gallery and NovelAI can still read prompts and seeds.';
+
+  @override
+  String get settings_saveFormatRestoreDefaults => 'Restore Defaults';
+
+  @override
+  String saveFormat_quickTooltip(String summary) {
+    return 'Save format: $summary\nClick to switch format or adjust encoding';
+  }
+
+  @override
+  String get saveFormat_pngMenuOption => 'PNG · Lossless';
+
+  @override
+  String saveFormat_jpgMenuOption(int quality) {
+    return 'JPG · Quality $quality%';
+  }
+
+  @override
+  String get saveFormat_moreSettings => 'Format settings…';
+
+  @override
+  String get saveFormat_exportDialogTitle => 'Export Format';
+
+  @override
+  String saveFormat_exportBatchHint(int count) {
+    return 'Applies to $count selected images';
+  }
+
+  @override
+  String get saveFormat_rememberAsDefault => 'Save as default format';
+
+  @override
+  String get saveFormat_continueExport => 'Choose location…';
 }

@@ -7,6 +7,7 @@ import '../../../providers/image_generation_provider.dart';
 import '../../../widgets/character/inline_character_section.dart';
 import '../../../widgets/common/draggable_number_input.dart';
 import '../../../widgets/generation/auto_save_toggle_chip.dart';
+import '../../../widgets/generation/save_format_quick_chip.dart';
 import 'generation_controls/batch_settings_button.dart';
 import 'generation_param_sections.dart';
 import 'img2img_panel.dart';
@@ -165,6 +166,7 @@ class _GenerationOutputSettingsSection extends ConsumerWidget {
             ),
             const BatchSettingsButton(showLabel: true),
             const AutoSaveToggleChip(),
+            const SaveFormatQuickChip(),
           ],
         ),
       ],

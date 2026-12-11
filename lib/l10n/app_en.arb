@@ -7660,5 +7660,67 @@
   "settings_lightTheme": "Light Theme",
   "settings_darkTheme": "Dark Theme",
   "settings_selectLightTheme": "Select Light Theme",
-  "settings_selectDarkTheme": "Select Dark Theme"
+  "settings_selectDarkTheme": "Select Dark Theme",
+  "settings_saveFormat": "Save Format",
+  "settings_saveFormatPngSummary": "PNG · Lossless (keeps alpha & full metadata)",
+  "settings_saveFormatJpgSummary": "JPG · Quality {quality}% · {chroma} · {metadata}",
+  "@settings_saveFormatJpgSummary": {
+    "placeholders": {
+      "quality": {
+        "type": "int"
+      },
+      "chroma": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatMetadataIncluded": "EXIF metadata",
+  "settings_saveFormatMetadataExcluded": "No metadata",
+  "settings_saveFormatSection": "Image Format",
+  "settings_saveFormatPngDescription": "Lossless PNG preserves transparency and full NovelAI generation metadata.",
+  "settings_saveFormatJpgDescription": "Re-encodes as real JPEG for much smaller files. Transparency is flattened onto the selected background.",
+  "settings_saveFormatJpegSection": "JPEG Encoding",
+  "settings_saveFormatJpegQuality": "Quality",
+  "settings_saveFormatJpegChroma": "Chroma Subsampling",
+  "settings_saveFormatJpegChroma444": "4:4:4 (Sharp)",
+  "settings_saveFormatJpegChroma420": "4:2:0 (Compact)",
+  "settings_saveFormatJpegChromaHint": "4:4:4 keeps anime lineart and red/blue details crisp; 4:2:0 reduces file size further.",
+  "settings_saveFormatJpegMatte": "Transparent Background",
+  "settings_saveFormatJpegMatteWhite": "White",
+  "settings_saveFormatJpegMatteBlack": "Black",
+  "settings_saveFormatJpegEmbedMetadata": "Embed NovelAI EXIF Metadata",
+  "settings_saveFormatJpegEmbedMetadataSubtitle": "Writes generation parameters to EXIF UserComment so the gallery and NovelAI can still read prompts and seeds.",
+  "settings_saveFormatRestoreDefaults": "Restore Defaults",
+  "saveFormat_quickTooltip": "Save format: {summary}\nClick to switch format or adjust encoding",
+  "@saveFormat_quickTooltip": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "saveFormat_pngMenuOption": "PNG · Lossless",
+  "saveFormat_jpgMenuOption": "JPG · Quality {quality}%",
+  "@saveFormat_jpgMenuOption": {
+    "placeholders": {
+      "quality": {
+        "type": "int"
+      }
+    }
+  },
+  "saveFormat_moreSettings": "Format settings…",
+  "saveFormat_exportDialogTitle": "Export Format",
+  "saveFormat_exportBatchHint": "Applies to {count} selected images",
+  "@saveFormat_exportBatchHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "saveFormat_rememberAsDefault": "Save as default format",
+  "saveFormat_continueExport": "Choose location…"
 }

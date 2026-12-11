@@ -15894,6 +15894,106 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settings_selectDarkTheme => '选择深色主题';
+
+  @override
+  String get settings_saveFormat => '保存格式';
+
+  @override
+  String get settings_saveFormatPngSummary => 'PNG · 无损原图（保留透明通道与完整元数据）';
+
+  @override
+  String settings_saveFormatJpgSummary(
+    int quality,
+    String chroma,
+    String metadata,
+  ) {
+    return 'JPG · 画质 $quality% · $chroma · $metadata';
+  }
+
+  @override
+  String get settings_saveFormatMetadataIncluded => '嵌入 EXIF 元数据';
+
+  @override
+  String get settings_saveFormatMetadataExcluded => '不含元数据';
+
+  @override
+  String get settings_saveFormatSection => '输出格式';
+
+  @override
+  String get settings_saveFormatPngDescription =>
+      '无损 PNG，完整保留透明通道与 NovelAI 文本块/隐写元数据。';
+
+  @override
+  String get settings_saveFormatJpgDescription =>
+      '真实重新编码为 JPEG 格式以大幅减小体积；透明区域会按下方底色合成。';
+
+  @override
+  String get settings_saveFormatJpegSection => 'JPEG 编码参数';
+
+  @override
+  String get settings_saveFormatJpegQuality => '压缩画质';
+
+  @override
+  String get settings_saveFormatJpegChroma => '色度采样';
+
+  @override
+  String get settings_saveFormatJpegChroma444 => '4:4:4 高保真';
+
+  @override
+  String get settings_saveFormatJpegChroma420 => '4:2:0 标准体积';
+
+  @override
+  String get settings_saveFormatJpegChromaHint =>
+      '4:4:4 更适合保留动漫线稿与红蓝细节；4:2:0 可进一步减小文件体积。';
+
+  @override
+  String get settings_saveFormatJpegMatte => '透明区域底色';
+
+  @override
+  String get settings_saveFormatJpegMatteWhite => '白色';
+
+  @override
+  String get settings_saveFormatJpegMatteBlack => '黑色';
+
+  @override
+  String get settings_saveFormatJpegEmbedMetadata => '嵌入 NovelAI 元数据 (EXIF)';
+
+  @override
+  String get settings_saveFormatJpegEmbedMetadataSubtitle =>
+      '将生成参数写入标准 EXIF UserComment，本地图库与 NovelAI 仍可读取提示词和种子。';
+
+  @override
+  String get settings_saveFormatRestoreDefaults => '恢复默认';
+
+  @override
+  String saveFormat_quickTooltip(String summary) {
+    return '保存格式：$summary\n点击切换格式或调整编码参数';
+  }
+
+  @override
+  String get saveFormat_pngMenuOption => 'PNG · 无损原图';
+
+  @override
+  String saveFormat_jpgMenuOption(int quality) {
+    return 'JPG · 画质 $quality%';
+  }
+
+  @override
+  String get saveFormat_moreSettings => '格式与编码参数…';
+
+  @override
+  String get saveFormat_exportDialogTitle => '选择导出格式';
+
+  @override
+  String saveFormat_exportBatchHint(int count) {
+    return '将应用到已选中的 $count 张图片';
+  }
+
+  @override
+  String get saveFormat_rememberAsDefault => '设为默认保存格式';
+
+  @override
+  String get saveFormat_continueExport => '选择保存位置…';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -31789,4 +31889,104 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settings_selectDarkTheme => '選擇深色主題';
+
+  @override
+  String get settings_saveFormat => '儲存格式';
+
+  @override
+  String get settings_saveFormatPngSummary => 'PNG · 無損原圖（保留透明色版與完整中繼資料）';
+
+  @override
+  String settings_saveFormatJpgSummary(
+    int quality,
+    String chroma,
+    String metadata,
+  ) {
+    return 'JPG · 畫質 $quality% · $chroma · $metadata';
+  }
+
+  @override
+  String get settings_saveFormatMetadataIncluded => '嵌入 EXIF 中繼資料';
+
+  @override
+  String get settings_saveFormatMetadataExcluded => '不含中繼資料';
+
+  @override
+  String get settings_saveFormatSection => '輸出格式';
+
+  @override
+  String get settings_saveFormatPngDescription =>
+      '無損 PNG，完整保留透明色版與 NovelAI 文字塊／隱寫中繼資料。';
+
+  @override
+  String get settings_saveFormatJpgDescription =>
+      '真實重新編碼為 JPEG 格式以大幅縮減檔案大小；透明區域會依下方底色合成。';
+
+  @override
+  String get settings_saveFormatJpegSection => 'JPEG 編碼參數';
+
+  @override
+  String get settings_saveFormatJpegQuality => '壓縮畫質';
+
+  @override
+  String get settings_saveFormatJpegChroma => '色度取樣';
+
+  @override
+  String get settings_saveFormatJpegChroma444 => '4:4:4 高保真';
+
+  @override
+  String get settings_saveFormatJpegChroma420 => '4:2:0 標準體積';
+
+  @override
+  String get settings_saveFormatJpegChromaHint =>
+      '4:4:4 更適合保留動漫線稿與紅藍細節；4:2:0 可進一步縮減檔案體積。';
+
+  @override
+  String get settings_saveFormatJpegMatte => '透明區域底色';
+
+  @override
+  String get settings_saveFormatJpegMatteWhite => '白色';
+
+  @override
+  String get settings_saveFormatJpegMatteBlack => '黑色';
+
+  @override
+  String get settings_saveFormatJpegEmbedMetadata => '嵌入 NovelAI 中繼資料 (EXIF)';
+
+  @override
+  String get settings_saveFormatJpegEmbedMetadataSubtitle =>
+      '將生成參數寫入標準 EXIF UserComment，本地圖庫與 NovelAI 仍可讀取提示詞與種子。';
+
+  @override
+  String get settings_saveFormatRestoreDefaults => '還原預設';
+
+  @override
+  String saveFormat_quickTooltip(String summary) {
+    return '儲存格式：$summary\n點擊切換格式或調整編碼參數';
+  }
+
+  @override
+  String get saveFormat_pngMenuOption => 'PNG · 無損原圖';
+
+  @override
+  String saveFormat_jpgMenuOption(int quality) {
+    return 'JPG · 畫質 $quality%';
+  }
+
+  @override
+  String get saveFormat_moreSettings => '格式與編碼參數…';
+
+  @override
+  String get saveFormat_exportDialogTitle => '選擇匯出格式';
+
+  @override
+  String saveFormat_exportBatchHint(int count) {
+    return '將套用到已選取的 $count 張圖片';
+  }
+
+  @override
+  String get saveFormat_rememberAsDefault => '設為預設儲存格式';
+
+  @override
+  String get saveFormat_continueExport => '選擇儲存位置…';
 }

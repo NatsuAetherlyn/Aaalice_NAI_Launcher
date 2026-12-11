@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:path/path.dart' as p;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/constants/model_capabilities.dart';
@@ -16,6 +17,7 @@ import '../../core/utils/character_center_resolver.dart';
 import '../../core/utils/image_save_utils.dart';
 import '../../core/utils/image_share_sanitizer.dart';
 import '../../core/utils/focused_inpaint_input_exception.dart';
+import '../../core/utils/media_mime_type.dart';
 import '../../core/utils/nai_resolution_adapter.dart';
 import '../../core/utils/prompt_preset_resolution.dart';
 import '../../data/datasources/remote/nai_image_generation_api_service.dart';
@@ -152,6 +154,7 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
         historyStorage: ref.read(generationHistoryStorageServiceProvider),
         resolveGalleryRootPath: GalleryFolderRepository.instance.getRootPath,
         saveNaming: saveSettings.naming,
+        saveFormat: saveSettings.formatConfig,
         addGalleryImages: gallery.addNewlySavedImages,
         removeGalleryImages: gallery.removeDeletedImages,
         deleteGalleryFile: GalleryImageFileDeleter(
@@ -163,7 +166,10 @@ class ImageGenerationNotifier extends _$ImageGenerationNotifier {
                 final outcome = await systemGallery.publishFile(
                   sourcePath: sourcePath,
                   fileName: fileName,
-                  mimeType: 'image/png',
+                  mimeType: mediaMimeTypeForExtension(
+                    p.extension(fileName),
+                    fallback: saveSettings.formatConfig.mimeType,
+                  ),
                 );
                 outcome.throwIfFailed();
               }

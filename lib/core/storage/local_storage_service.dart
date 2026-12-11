@@ -5,6 +5,7 @@ import '../constants/api_constants.dart';
 import '../constants/model_capabilities.dart';
 import '../constants/storage_keys.dart';
 import '../enums/image_model_mode.dart';
+import '../save_format/image_save_format.dart';
 import '../save_naming/image_save_naming.dart';
 
 part 'local_storage_service.g.dart';
@@ -302,6 +303,47 @@ class LocalStorageService {
     await setSetting(
       StorageKeys.imageSaveFileNameTemplate,
       naming.fileNameTemplate,
+    );
+  }
+
+  /// 图库保存格式与编码参数；未设置时沿用默认 PNG。
+  ImageSaveFormatConfig getImageSaveFormatConfig() {
+    final rawQuality = getSetting<Object?>(StorageKeys.imageSaveJpegQuality);
+    final jpegQuality = rawQuality is num
+        ? rawQuality.round()
+        : ImageSaveFormatConfig.defaultJpegQuality;
+    return ImageSaveFormatConfig(
+      format: ImageSaveFileFormat.fromId(
+        getSetting<String>(StorageKeys.imageSaveFormat),
+      ),
+      jpegQuality: jpegQuality,
+      jpegChroma: JpegChromaSubsampling.fromId(
+        getSetting<String>(StorageKeys.imageSaveJpegChroma),
+      ),
+      jpegMatteBackground: JpegMatteBackground.fromId(
+        getSetting<String>(StorageKeys.imageSaveJpegMatteBackground),
+      ),
+      jpegEmbedMetadata:
+          getSetting<bool>(
+            StorageKeys.imageSaveJpegEmbedMetadata,
+            defaultValue: true,
+          ) ??
+          true,
+    );
+  }
+
+  // 选回默认格式也要写入，云同步才能把“改回默认”带到其他设备。
+  Future<void> setImageSaveFormatConfig(ImageSaveFormatConfig config) async {
+    await setSetting(StorageKeys.imageSaveFormat, config.format.id);
+    await setSetting(StorageKeys.imageSaveJpegQuality, config.jpegQuality);
+    await setSetting(StorageKeys.imageSaveJpegChroma, config.jpegChroma.id);
+    await setSetting(
+      StorageKeys.imageSaveJpegMatteBackground,
+      config.jpegMatteBackground.id,
+    );
+    await setSetting(
+      StorageKeys.imageSaveJpegEmbedMetadata,
+      config.jpegEmbedMetadata,
     );
   }
 

@@ -25,9 +25,14 @@ class SaveNamingTile extends ConsumerWidget {
     final naming = ref.watch(
       imageSaveSettingsNotifierProvider.select((settings) => settings.naming),
     );
+    final extension = ref.watch(
+      imageSaveSettingsNotifierProvider.select(
+        (settings) => settings.formatConfig.extension,
+      ),
+    );
     final example = naming
         .resolve(SaveNamingPreviewSample.builtIn(DateTime.now()).context)
-        .relativeFileName;
+        .relativeFileNameForExtension(extension);
     return ListTile(
       key: const ValueKey('save-naming-tile'),
       leading: const Icon(Icons.drive_file_rename_outline),

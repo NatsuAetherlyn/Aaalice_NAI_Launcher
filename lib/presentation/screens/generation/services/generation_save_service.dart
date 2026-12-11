@@ -23,9 +23,11 @@ class GenerationSaveService {
   static GenerationResultSaver saverFor(WidgetRef ref) {
     final generation = ref.read(imageGenerationNotifierProvider.notifier);
     final gallery = ref.read(localGalleryNotifierProvider.notifier);
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
     return GenerationResultSaver(
       resolveGalleryRootPath: GalleryFolderRepository.instance.getRootPath,
-      naming: ref.read(imageSaveSettingsNotifierProvider).naming,
+      naming: saveSettings.naming,
+      formatConfig: saveSettings.formatConfig,
       systemGallery: ref.read(systemGalleryPublisherProvider),
       recordSavedPath: generation.updateImageFilePath,
       addGalleryImages: gallery.addNewlySavedImages,
@@ -59,12 +61,20 @@ class GenerationSaveService {
     BuildContext context,
     WidgetRef ref,
     GeneratedImage image,
-  ) => ImageSaveAsWorkflow.saveOne(
-    context,
-    saveAsSourceFor(ref, image),
-    naming: ref.read(imageSaveSettingsNotifierProvider).naming,
-    preventOverwrite: AssetProtectionGuard.shouldPreventOverwrite(ref),
-  );
+  ) {
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final saveSettingsNotifier = ref.read(
+      imageSaveSettingsNotifierProvider.notifier,
+    );
+    return ImageSaveAsWorkflow.pickFormatAndSaveOne(
+      context,
+      saveAsSourceFor(ref, image),
+      naming: saveSettings.naming,
+      initialFormat: saveSettings.formatConfig,
+      preventOverwrite: AssetProtectionGuard.shouldPreventOverwrite(ref),
+      onSaveDefaultFormat: saveSettingsNotifier.setFormatConfig,
+    );
+  }
 
   /// 全部成功才返回 true；取消选择文件夹也返回 false。
   static Future<bool> saveImagesAsToFolder(
@@ -72,11 +82,17 @@ class GenerationSaveService {
     WidgetRef ref,
     List<GeneratedImage> images,
   ) async {
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final saveSettingsNotifier = ref.read(
+      imageSaveSettingsNotifierProvider.notifier,
+    );
     final sources = [for (final image in images) saveAsSourceFor(ref, image)];
-    final result = await ImageSaveAsWorkflow.saveAllToFolder(
+    final result = await ImageSaveAsWorkflow.pickFormatAndSaveAllToFolder(
       context,
       sources,
-      naming: ref.read(imageSaveSettingsNotifierProvider).naming,
+      naming: saveSettings.naming,
+      initialFormat: saveSettings.formatConfig,
+      onSaveDefaultFormat: saveSettingsNotifier.setFormatConfig,
     );
     return result != null && result.failures.isEmpty;
   }
@@ -87,10 +103,14 @@ class GenerationSaveService {
     ImageDetailData image,
   ) async {
     if (!image.showSaveAsButton) return;
+    final saveSettings = ref.read(imageSaveSettingsNotifierProvider);
+    final saveSettingsNotifier = ref.read(
+      imageSaveSettingsNotifierProvider.notifier,
+    );
     final generated = ref
         .read(imageGenerationNotifierProvider)
         .findImageById(image.identifier);
-    await ImageSaveAsWorkflow.saveOne(
+    await ImageSaveAsWorkflow.pickFormatAndSaveOne(
       context,
       ImageSaveAsSource.deferred(
         loadBytes: image.getImageBytes,
@@ -101,8 +121,10 @@ class GenerationSaveService {
         imageId: generated?.id,
         fileNameSuffix: generated?.fileNameSuffix ?? image.fileNameSuffix,
       ),
-      naming: ref.read(imageSaveSettingsNotifierProvider).naming,
+      naming: saveSettings.naming,
+      initialFormat: saveSettings.formatConfig,
       preventOverwrite: AssetProtectionGuard.shouldPreventOverwrite(ref),
+      onSaveDefaultFormat: saveSettingsNotifier.setFormatConfig,
     );
   }
 

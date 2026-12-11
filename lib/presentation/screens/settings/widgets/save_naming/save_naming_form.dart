@@ -9,6 +9,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../adaptive/adaptive_presenter.dart';
 import '../../../../adaptive/adaptive_form_footer.dart';
 import '../../../../adaptive/content_sized_adaptive_form.dart';
+import '../../../../providers/image_save_settings_provider.dart';
 import '../../../../themes/design_tokens.dart';
 import '../settings_card.dart';
 import 'save_naming_messages.dart';
@@ -163,6 +164,11 @@ class _SaveNamingFormState extends ConsumerState<SaveNamingForm> {
     final l10n = context.l10n;
     final sample =
         ref.watch(saveNamingPreviewSampleProvider).value ?? _fallbackSample;
+    final fileExtension = ref.watch(
+      imageSaveSettingsNotifierProvider.select(
+        (settings) => settings.formatConfig.extension,
+      ),
+    );
     final folderError = _folderError(l10n);
     final fileNameError = _fileNameError(l10n);
     final valid = folderError == null && fileNameError == null;
@@ -216,13 +222,13 @@ class _SaveNamingFormState extends ConsumerState<SaveNamingForm> {
                 key: preset.name,
                 label: _fileNamePresetLabel(l10n, preset),
                 example:
-                    '${ImageSaveNaming(fileNameTemplate: preset.template).fileStem(sample.context)}.png',
+                    '${ImageSaveNaming(fileNameTemplate: preset.template).fileStem(sample.context)}.$fileExtension',
               ),
           ],
           selectedKey: _fileNameKey,
           onSelected: _selectFileName,
           customExample: fileNameError == null
-              ? '${naming.fileStem(sample.context)}.png'
+              ? '${naming.fileStem(sample.context)}.$fileExtension'
               : '',
           templateLabel: l10n.settings_saveNamingFileNameTemplate,
           templateHelper: l10n.settings_saveNamingFileNameTemplateHelper,
@@ -236,6 +242,7 @@ class _SaveNamingFormState extends ConsumerState<SaveNamingForm> {
         _PreviewSection(
           naming: valid ? naming : null,
           sample: sample,
+          fileExtension: fileExtension,
           onShowHelp: () =>
               showSaveNamingSyntaxHelp(context, sample: sample.context),
         ),
@@ -282,12 +289,14 @@ class _PreviewSection extends StatelessWidget {
   const _PreviewSection({
     required this.naming,
     required this.sample,
+    required this.fileExtension,
     required this.onShowHelp,
   });
 
   /// 模板有错误时为 null，此时不显示路径。
   final ImageSaveNaming? naming;
   final SaveNamingPreviewSample sample;
+  final String fileExtension;
   final VoidCallback onShowHelp;
 
   @override
@@ -314,7 +323,9 @@ class _PreviewSection extends StatelessWidget {
           children: [
             if (naming != null)
               SelectableText(
-                naming.resolve(sample.context).relativeFileName,
+                naming
+                    .resolve(sample.context)
+                    .relativeFileNameForExtension(fileExtension),
                 key: const ValueKey('save-naming-preview-path'),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontFamily: 'monospace',

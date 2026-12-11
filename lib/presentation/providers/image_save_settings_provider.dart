@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../core/save_format/image_save_format.dart';
 import '../../core/save_naming/image_save_naming.dart';
 import '../../core/services/system_gallery_publisher.dart';
 import '../../core/storage/local_storage_service.dart';
@@ -21,11 +22,15 @@ class ImageSaveSettings {
   /// 图库保存的子文件夹与文件名规则
   final ImageSaveNaming naming;
 
+  /// 图像保存格式与编码参数
+  final ImageSaveFormatConfig formatConfig;
+
   const ImageSaveSettings({
     this.customPath,
     this.autoSave = false,
     this.syncToSystemGallery = true,
     this.naming = ImageSaveNaming.standard,
+    this.formatConfig = ImageSaveFormatConfig.standard,
   });
 
   ImageSaveSettings copyWith({
@@ -33,6 +38,7 @@ class ImageSaveSettings {
     bool? autoSave,
     bool? syncToSystemGallery,
     ImageSaveNaming? naming,
+    ImageSaveFormatConfig? formatConfig,
     bool clearCustomPath = false,
   }) {
     return ImageSaveSettings(
@@ -40,6 +46,7 @@ class ImageSaveSettings {
       autoSave: autoSave ?? this.autoSave,
       syncToSystemGallery: syncToSystemGallery ?? this.syncToSystemGallery,
       naming: naming ?? this.naming,
+      formatConfig: formatConfig ?? this.formatConfig,
     );
   }
 
@@ -63,6 +70,7 @@ class ImageSaveSettingsNotifier extends _$ImageSaveSettingsNotifier {
       autoSave: storage.getAutoSaveImages(),
       syncToSystemGallery: storage.getSyncImagesToSystemGallery(),
       naming: storage.getImageSaveNaming(),
+      formatConfig: storage.getImageSaveFormatConfig(),
     );
   }
 
@@ -106,6 +114,17 @@ class ImageSaveSettingsNotifier extends _$ImageSaveSettingsNotifier {
     final storage = ref.read(localStorageServiceProvider);
     await storage.setImageSaveNaming(naming);
     state = state.copyWith(naming: naming);
+  }
+
+  Future<void> setFormatConfig(ImageSaveFormatConfig config) async {
+    final storage = ref.read(localStorageServiceProvider);
+    await storage.setImageSaveFormatConfig(config);
+    state = state.copyWith(formatConfig: config);
+  }
+
+  Future<void> setFormat(ImageSaveFileFormat format) async {
+    if (state.formatConfig.format == format) return;
+    await setFormatConfig(state.formatConfig.copyWith(format: format));
   }
 }
 

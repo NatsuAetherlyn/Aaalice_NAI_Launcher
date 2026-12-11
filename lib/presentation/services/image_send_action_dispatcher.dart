@@ -112,6 +112,7 @@ class ImageSendActionDispatcher {
           );
         case LocalImageContextAction.saveToSystemGallery:
           await _saveToSystemGallery(context, bytes, fileName);
+        case LocalImageContextAction.saveAs:
         case LocalImageContextAction.copyPrompt:
         case LocalImageContextAction.copySeed:
         case LocalImageContextAction.showInFolder:

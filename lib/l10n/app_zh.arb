@@ -7729,5 +7729,67 @@
   "settings_lightTheme": "浅色主题",
   "settings_darkTheme": "深色主题",
   "settings_selectLightTheme": "选择浅色主题",
-  "settings_selectDarkTheme": "选择深色主题"
+  "settings_selectDarkTheme": "选择深色主题",
+  "settings_saveFormat": "保存格式",
+  "settings_saveFormatPngSummary": "PNG · 无损原图（保留透明通道与完整元数据）",
+  "settings_saveFormatJpgSummary": "JPG · 画质 {quality}% · {chroma} · {metadata}",
+  "@settings_saveFormatJpgSummary": {
+    "placeholders": {
+      "quality": {
+        "type": "int"
+      },
+      "chroma": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatMetadataIncluded": "嵌入 EXIF 元数据",
+  "settings_saveFormatMetadataExcluded": "不含元数据",
+  "settings_saveFormatSection": "输出格式",
+  "settings_saveFormatPngDescription": "无损 PNG，完整保留透明通道与 NovelAI 文本块/隐写元数据。",
+  "settings_saveFormatJpgDescription": "真实重新编码为 JPEG 格式以大幅减小体积；透明区域会按下方底色合成。",
+  "settings_saveFormatJpegSection": "JPEG 编码参数",
+  "settings_saveFormatJpegQuality": "压缩画质",
+  "settings_saveFormatJpegChroma": "色度采样",
+  "settings_saveFormatJpegChroma444": "4:4:4 高保真",
+  "settings_saveFormatJpegChroma420": "4:2:0 标准体积",
+  "settings_saveFormatJpegChromaHint": "4:4:4 更适合保留动漫线稿与红蓝细节；4:2:0 可进一步减小文件体积。",
+  "settings_saveFormatJpegMatte": "透明区域底色",
+  "settings_saveFormatJpegMatteWhite": "白色",
+  "settings_saveFormatJpegMatteBlack": "黑色",
+  "settings_saveFormatJpegEmbedMetadata": "嵌入 NovelAI 元数据 (EXIF)",
+  "settings_saveFormatJpegEmbedMetadataSubtitle": "将生成参数写入标准 EXIF UserComment，本地图库与 NovelAI 仍可读取提示词和种子。",
+  "settings_saveFormatRestoreDefaults": "恢复默认",
+  "saveFormat_quickTooltip": "保存格式：{summary}\n点击切换格式或调整编码参数",
+  "@saveFormat_quickTooltip": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "saveFormat_pngMenuOption": "PNG · 无损原图",
+  "saveFormat_jpgMenuOption": "JPG · 画质 {quality}%",
+  "@saveFormat_jpgMenuOption": {
+    "placeholders": {
+      "quality": {
+        "type": "int"
+      }
+    }
+  },
+  "saveFormat_moreSettings": "格式与编码参数…",
+  "saveFormat_exportDialogTitle": "选择导出格式",
+  "saveFormat_exportBatchHint": "将应用到已选中的 {count} 张图片",
+  "@saveFormat_exportBatchHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "saveFormat_rememberAsDefault": "设为默认保存格式",
+  "saveFormat_continueExport": "选择保存位置…"
 }

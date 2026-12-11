@@ -17,6 +17,7 @@ import '../../../core/agent/resources/agent_chat_resource_reference.dart';
 import '../../../core/database/database_providers.dart';
 import '../../../core/services/android_media_store_service.dart';
 import '../../../core/services/file_export_service.dart';
+import '../../../core/services/image_save_as_service.dart';
 import '../../../core/storage/local_storage_service.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/file_explorer_utils.dart';
@@ -32,6 +33,7 @@ import '../../providers/fixed_tags_provider.dart';
 import '../../providers/gallery_album_provider.dart';
 import '../../providers/gallery_category_provider.dart';
 import '../../providers/image_generation_provider.dart';
+import '../../providers/image_save_settings_provider.dart';
 import '../../providers/krita/krita_bridge_notifier.dart';
 import '../../providers/local_gallery_provider.dart';
 import '../../providers/mosaic_settings_provider.dart';
@@ -46,6 +48,7 @@ import 'local_gallery_move_target.dart';
 import '../../services/image_workflow_launcher.dart';
 import '../../services/image_send_action_dispatcher.dart';
 import '../../services/image_metadata_import_workflow.dart';
+import '../../services/image_save_as_workflow.dart';
 import '../../utils/asset_protection_guard.dart';
 import '../../utils/fixed_tag_metadata_matcher.dart';
 import '../../utils/krita_send_helper.dart';
@@ -578,6 +581,8 @@ class LocalGalleryActionCoordinator {
         await _copyPrompt(record, availableMetadata);
       case LocalImageContextAction.copySeed:
         await _copySeed(record, availableMetadata);
+      case LocalImageContextAction.saveAs:
+        await _saveAs(record, availableMetadata);
       case LocalImageContextAction.saveToSystemGallery:
         await _saveToSystemGallery(record);
       case LocalImageContextAction.showInFolder:
@@ -981,6 +986,63 @@ class LocalGalleryActionCoordinator {
     await Clipboard.setData(ClipboardData(text: seedMetadata!.seed.toString()));
     if (_mounted()) {
       AppToast.success(_context(), _context().l10n.localGallery_seedCopied);
+    }
+  }
+
+  Future<void> _saveAs(
+    LocalImageRecord record,
+    NaiImageMetadata? metadata,
+  ) async {
+    final file = File(record.path);
+    if (!await file.exists()) {
+      _showMissingImage();
+      return;
+    }
+    if (!_mounted()) return;
+    final saveSettings = _ref.read(imageSaveSettingsNotifierProvider);
+    final saveSettingsNotifier = _ref.read(
+      imageSaveSettingsNotifierProvider.notifier,
+    );
+    await ImageSaveAsWorkflow.pickFormatAndSaveOne(
+      _context(),
+      ImageSaveAsSource.deferred(
+        loadBytes: () => File(record.path).readAsBytes(),
+        filePath: record.path,
+        metadata: metadata,
+        createdAt: record.modifiedAt,
+      ),
+      naming: saveSettings.naming,
+      initialFormat: saveSettings.formatConfig,
+      preventOverwrite: AssetProtectionGuard.shouldPreventOverwrite(_ref),
+      onSaveDefaultFormat: saveSettingsNotifier.setFormatConfig,
+    );
+  }
+
+  Future<void> saveSelectedAsToFolder([Set<String>? targets]) async {
+    final selectedImages = await _selectedImages(targets);
+    if (selectedImages.isEmpty || !_mounted()) return;
+    final saveSettings = _ref.read(imageSaveSettingsNotifierProvider);
+    final saveSettingsNotifier = _ref.read(
+      imageSaveSettingsNotifierProvider.notifier,
+    );
+    final sources = [
+      for (final record in selectedImages)
+        ImageSaveAsSource.deferred(
+          loadBytes: () => File(record.path).readAsBytes(),
+          filePath: record.path,
+          metadata: record.metadata,
+          createdAt: record.modifiedAt,
+        ),
+    ];
+    final result = await ImageSaveAsWorkflow.pickFormatAndSaveAllToFolder(
+      _context(),
+      sources,
+      naming: saveSettings.naming,
+      initialFormat: saveSettings.formatConfig,
+      onSaveDefaultFormat: saveSettingsNotifier.setFormatConfig,
+    );
+    if (result != null && result.failures.isEmpty) {
+      _selectionIfMounted?.exit();
     }
   }
 

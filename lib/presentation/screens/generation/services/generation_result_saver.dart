@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../../../../core/save_format/image_save_format.dart';
 import '../../../../core/save_naming/image_save_naming.dart';
 import '../../../../core/save_naming/save_name_context.dart';
 import '../../../../core/services/system_gallery_publisher.dart';
@@ -146,6 +147,7 @@ class GenerationResultSaver {
   const GenerationResultSaver({
     required this.resolveGalleryRootPath,
     required this.naming,
+    this.formatConfig = ImageSaveFormatConfig.standard,
     required this.systemGallery,
     required this.recordSavedPath,
     required this.addGalleryImages,
@@ -153,6 +155,7 @@ class GenerationResultSaver {
 
   final Future<String?> Function() resolveGalleryRootPath;
   final ImageSaveNaming naming;
+  final ImageSaveFormatConfig formatConfig;
   final SystemGalleryPublisher systemGallery;
   final void Function(String imageId, String path) recordSavedPath;
   final Future<GalleryIndexAdmission> Function(List<String> paths)
@@ -211,7 +214,11 @@ class GenerationResultSaver {
     GenerationResultSaveRequest request, {
     required int index,
   }) async {
-    final existing = await _reusablePath(rootPath, request.savedPath);
+    final existing = await _reusablePath(
+      rootPath,
+      request.savedPath,
+      expectedExtension: formatConfig.dotExtension,
+    );
     if (existing != null) {
       return GenerationResultAlreadySaved(rootPath: rootPath, path: existing);
     }
@@ -221,6 +228,7 @@ class GenerationResultSaver {
       imageBytes: request.bytes,
       preserveOriginalBytes: request.preserveOriginalBytes,
       naming: naming,
+      formatConfig: formatConfig,
       context: SaveNameContext(
         createdAt: request.createdAt,
         imageId: request.imageId,
@@ -231,9 +239,10 @@ class GenerationResultSaver {
       fixedTagUsageSnapshot: request.fixedTagUsageSnapshot,
     );
     recordSavedPath(request.imageId, saved.path);
-    final systemGalleryOutcome = await systemGallery.publishPng(
+    final systemGalleryOutcome = await systemGallery.publishImage(
       bytes: saved.bytes,
       fileName: p.basename(saved.path),
+      mimeType: formatConfig.mimeType,
     );
     return GenerationResultNewlySaved(
       rootPath: rootPath,
@@ -242,9 +251,16 @@ class GenerationResultSaver {
     );
   }
 
-  // 换过图库根目录后，旧文件不在当前图库里，要重新落一份。
-  static Future<String?> _reusablePath(String rootPath, String? path) async {
+  // 换过图库根目录或切换保存格式后，旧文件不再匹配当前目标，要重新落一份。
+  static Future<String?> _reusablePath(
+    String rootPath,
+    String? path, {
+    required String expectedExtension,
+  }) async {
     if (path == null || path.isEmpty || !p.isWithin(rootPath, path)) {
+      return null;
+    }
+    if (p.extension(path).toLowerCase() != expectedExtension.toLowerCase()) {
       return null;
     }
     return await File(path).exists() ? path : null;

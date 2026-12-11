@@ -1,25 +1,83 @@
 import 'package:flutter/widgets.dart';
 
 import '../../core/platform/platform_capabilities.dart';
+import '../../core/save_format/image_save_format.dart';
 import '../../core/save_naming/image_save_naming.dart';
 import '../../core/services/file_export_service.dart';
 import '../../core/services/image_save_as_service.dart';
 import '../../core/utils/app_logger.dart';
 import '../../core/utils/localization_extension.dart';
 import '../../l10n/app_localizations.dart';
+import '../screens/settings/widgets/save_format/save_format_form.dart';
 import '../widgets/common/app_toast.dart';
 import '../widgets/common/image_card_action.dart';
 
-/// Save-as flows shared by generation cards, batch actions and the detail view.
+/// Save-as flows shared by generation cards, batch actions, local gallery and the detail view.
 class ImageSaveAsWorkflow {
   const ImageSaveAsWorkflow._();
 
   static const String _logTag = 'ImageSaveAs';
 
+  /// Prompts for export format and encoding parameters before opening the OS save dialog.
+  static Future<void> pickFormatAndSaveOne(
+    BuildContext context,
+    ImageSaveAsSource source, {
+    required ImageSaveNaming naming,
+    required ImageSaveFormatConfig initialFormat,
+    required bool preventOverwrite,
+    Future<void> Function(ImageSaveFormatConfig config)? onSaveDefaultFormat,
+  }) async {
+    final choice = await showImageSaveFormatPicker(
+      context,
+      initial: initialFormat,
+    );
+    if (choice == null) return;
+    if (choice.rememberAsDefault && onSaveDefaultFormat != null) {
+      await onSaveDefaultFormat(choice.config);
+    }
+    if (!context.mounted) return;
+    await saveOne(
+      context,
+      source,
+      naming: naming,
+      formatConfig: choice.config,
+      preventOverwrite: preventOverwrite,
+    );
+  }
+
+  /// Prompts for export format and encoding parameters before opening the folder picker.
+  static Future<ImageCardBatchResult<ImageSaveAsSource>?>
+  pickFormatAndSaveAllToFolder(
+    BuildContext context,
+    List<ImageSaveAsSource> sources, {
+    required ImageSaveNaming naming,
+    required ImageSaveFormatConfig initialFormat,
+    Future<void> Function(ImageSaveFormatConfig config)? onSaveDefaultFormat,
+  }) async {
+    if (sources.isEmpty) return null;
+    final choice = await showImageSaveFormatPicker(
+      context,
+      initial: initialFormat,
+      imageCount: sources.length,
+    );
+    if (choice == null) return null;
+    if (choice.rememberAsDefault && onSaveDefaultFormat != null) {
+      await onSaveDefaultFormat(choice.config);
+    }
+    if (!context.mounted) return null;
+    return saveAllToFolder(
+      context,
+      sources,
+      naming: naming,
+      formatConfig: choice.config,
+    );
+  }
+
   static Future<void> saveOne(
     BuildContext context,
     ImageSaveAsSource source, {
     required ImageSaveNaming naming,
+    ImageSaveFormatConfig formatConfig = ImageSaveFormatConfig.standard,
     required bool preventOverwrite,
   }) async {
     final l10n = context.l10n;
@@ -30,6 +88,7 @@ class ImageSaveAsWorkflow {
         source,
         dialogTitle: l10n.image_saveAsDialogTitle,
         naming: naming,
+        formatConfig: formatConfig,
         preventOverwrite: preventOverwrite,
       );
       if (location == null) return;
@@ -51,6 +110,7 @@ class ImageSaveAsWorkflow {
     BuildContext context,
     List<ImageSaveAsSource> sources, {
     required ImageSaveNaming naming,
+    ImageSaveFormatConfig formatConfig = ImageSaveFormatConfig.standard,
   }) async {
     if (sources.isEmpty) return null;
     final l10n = context.l10n;
@@ -67,6 +127,7 @@ class ImageSaveAsWorkflow {
         source,
         directory: directory,
         naming: naming,
+        formatConfig: formatConfig,
         index: positions[source]!,
       ),
     );

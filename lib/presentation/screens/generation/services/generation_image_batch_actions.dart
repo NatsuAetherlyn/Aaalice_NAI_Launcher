@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/platform/platform_capabilities.dart';
 import '../../../../core/services/file_export_service.dart';
+import '../../../../core/utils/image_file_signature.dart';
 import '../../../../core/utils/localization_extension.dart';
 import '../../../../core/utils/zip_utils.dart';
 import '../../../providers/generation/image_card_selection_provider.dart';
@@ -112,7 +113,9 @@ class GenerationImageBatchActions {
 
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       for (int i = 0; i < selectedImages.length; i++) {
-        final imageFileName = 'NAI_${timestamp}_${i + 1}.png';
+        final ext =
+            detectImageExtensionFromHeader(selectedImages[i].bytes) ?? '.png';
+        final imageFileName = 'NAI_${timestamp}_${i + 1}$ext';
         final file = File('${tempDir.path}/$imageFileName');
         await file.writeAsBytes(selectedImages[i].bytes);
         imagePaths.add(file.path);

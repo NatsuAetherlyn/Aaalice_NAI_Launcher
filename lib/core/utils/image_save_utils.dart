@@ -19,11 +19,14 @@ import '../constants/api_constants.dart';
 import '../constants/nai_model_source_fingerprints.dart';
 import '../enums/image_model_mode.dart';
 import '../enums/precise_ref_type.dart';
+import '../save_format/image_save_encoder.dart';
+import '../save_format/image_save_format.dart';
 import '../save_naming/image_save_naming.dart';
 import '../save_naming/save_name_context.dart';
 import 'app_logger.dart';
 import 'decoded_image_size.dart';
 import 'file_name_sanitizer.dart';
+import 'image_file_signature.dart';
 import 'isolate_pool.dart';
 import 'nai_resolution_adapter.dart';
 import 'novelai_dataset_prefix.dart';
@@ -424,7 +427,9 @@ class ImageSaveUtils {
     required SaveNameContext context,
     String? preferredFileName,
     int? maxPathLength,
+    String fileExtension = 'png',
   }) async {
+    final ext = _normalizeFileExtension(fileExtension);
     final resolved = await resolveNamingContext(
       naming: naming,
       context: context,
@@ -444,8 +449,9 @@ class ImageSaveUtils {
       target.stem,
       protectedSuffix: resolved.fileNameSuffix,
       maxPathLength: maxPathLength ?? _platformMaxPathLength,
+      fileExtension: ext,
     );
-    var candidate = p.join(dir.path, '$baseName.png');
+    var candidate = p.join(dir.path, '$baseName.$ext');
     var suffix = 2;
     File file;
     while (true) {
@@ -456,7 +462,7 @@ class ImageSaveUtils {
         break;
       } on FileSystemException {
         if (!await File(candidate).exists()) rethrow;
-        candidate = p.join(dir.path, '$baseName-$suffix.png');
+        candidate = p.join(dir.path, '$baseName-$suffix.$ext');
         suffix++;
       }
     }
@@ -480,13 +486,15 @@ class ImageSaveUtils {
     required Uint8List bytes,
     required ImageSaveNaming naming,
     required SaveNameContext context,
+    String fileExtension = 'png',
   }) async {
+    final ext = _normalizeFileExtension(fileExtension);
     final resolved = await resolveNamingContext(
       naming: naming,
       context: context,
       bytes: bytes,
     );
-    return '${naming.fileStem(resolved)}.png';
+    return '${naming.fileStem(resolved)}.$ext';
   }
 
   /// 补齐 [naming] 用到而 [context] 还没有的元数据与像素尺寸。
@@ -528,14 +536,32 @@ class ImageSaveUtils {
 
   static const int _minStemLength = 16;
 
+  static String _normalizeFileExtension(String extension) {
+    final normalized = extension.trim().toLowerCase().replaceFirst(
+      RegExp(r'^\.'),
+      '',
+    );
+    return normalized.isEmpty ? 'png' : normalized;
+  }
+
+  static bool _needsFormatEncoding(
+    Uint8List bytes,
+    ImageSaveFormatConfig formatConfig,
+  ) {
+    if (!formatConfig.isPng) return true;
+    final detected = detectImageExtensionFromHeader(bytes);
+    return detected != null && detected != '.png';
+  }
+
   static String _fitPathLength(
     String directory,
     String stem, {
     required String protectedSuffix,
     required int? maxPathLength,
+    String fileExtension = 'png',
   }) {
     if (maxPathLength == null) return stem;
-    const collisionReserve = '-999.png';
+    final collisionReserve = '-999.$fileExtension';
     final budget =
         maxPathLength - directory.length - 1 - collisionReserve.length;
     return FileNameSanitizer.fitLength(
@@ -556,6 +582,7 @@ class ImageSaveUtils {
     final rebuilt =
         !preserveOriginalBytes &&
         metadata != null &&
+        UnifiedMetadataParser.isPngHeader(imageBytes) &&
         !await _hasReadableNovelAiMetadataOffUi(
           imageBytes,
           _extractEmbeddedPngMetadata(imageBytes),
@@ -569,8 +596,8 @@ class ImageSaveUtils {
 
   /// 生成结果的唯一落盘入口，只认图像自身数据，不读当前生成参数。
   ///
-  /// 最终字节见 [prepareResultBytes]；文件名字段取自最终字节内的元数据，
-  /// [context] 只需提供生成时间、图片 ID 与本次保存中的位置。
+  /// 最终字节见 [prepareResultBytes] 与 [ImageSaveEncoder]；文件名字段取自
+  /// 转换前的完整元数据，[context] 只需提供生成时间、图片 ID 与本次保存中的位置。
   /// 固定词快照只进旁路记录库。
   static Future<SavedResultImage> saveResultImage({
     required String rootPath,
@@ -578,6 +605,7 @@ class ImageSaveUtils {
     required bool preserveOriginalBytes,
     required ImageSaveNaming naming,
     required SaveNameContext context,
+    ImageSaveFormatConfig formatConfig = ImageSaveFormatConfig.standard,
     NaiImageMetadata? metadata,
     FixedTagUsageSnapshot? fixedTagUsageSnapshot,
   }) async {
@@ -586,12 +614,26 @@ class ImageSaveUtils {
       preserveOriginalBytes: preserveOriginalBytes,
       metadata: metadata,
     );
-    final bytes = prepared.bytes;
+    // 在格式编码前解析命名上下文，避免关闭 JPEG EXIF 后丢失 {prompt}/{seed}。
+    final resolvedContext = await resolveNamingContext(
+      naming: naming,
+      context: prepared.namingContext(context),
+      bytes: prepared.bytes,
+    );
+    final bytes = _needsFormatEncoding(prepared.bytes, formatConfig)
+        ? await ImageSaveEncoder.encode(
+            sourceBytes: prepared.bytes,
+            config: formatConfig,
+            fallbackMetadata: metadata,
+            preserveOriginalPngBytes: preserveOriginalBytes,
+          )
+        : prepared.bytes;
     final path = await saveBytesToGallery(
       rootPath: rootPath,
       bytes: bytes,
       naming: naming,
-      context: prepared.namingContext(context),
+      context: resolvedContext,
+      fileExtension: formatConfig.extension,
     );
     final contentHash = await FileHashCalculator().registerWrittenBytes(
       path,

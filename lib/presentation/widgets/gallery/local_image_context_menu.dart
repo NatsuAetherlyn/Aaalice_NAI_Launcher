@@ -25,6 +25,7 @@ enum LocalImageContextAction {
   importMetadata,
   copyPrompt,
   copySeed,
+  saveAs,
   saveToSystemGallery,
   showInFolder,
   delete,
@@ -64,6 +65,7 @@ class LocalImageContextMenu {
     LocalImageContextAction.importMetadata => ImageCardActionId.importMetadata,
     LocalImageContextAction.copyPrompt => ImageCardActionId.copyPrompt,
     LocalImageContextAction.copySeed => ImageCardActionId.copySeed,
+    LocalImageContextAction.saveAs => ImageCardActionId.saveAs,
     LocalImageContextAction.saveToSystemGallery => ImageCardActionId.save,
     LocalImageContextAction.showInFolder => ImageCardActionId.openFolder,
     LocalImageContextAction.delete => ImageCardActionId.delete,
@@ -185,6 +187,11 @@ class LocalImageContextMenu {
           icon: Icons.tag,
           label: context.l10n.localGallery_copySeed,
         ),
+      action(
+        value: LocalImageContextAction.saveAs,
+        icon: Icons.save_as_rounded,
+        label: context.l10n.image_saveAs,
+      ),
       if (PlatformCapabilities.current.supportsSystemGalleryExport)
         action(
           value: LocalImageContextAction.saveToSystemGallery,

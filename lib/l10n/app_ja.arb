@@ -7685,5 +7685,67 @@
   "settings_lightTheme": "ライトテーマ",
   "settings_darkTheme": "ダークテーマ",
   "settings_selectLightTheme": "ライトテーマを選択",
-  "settings_selectDarkTheme": "ダークテーマを選択"
+  "settings_selectDarkTheme": "ダークテーマを選択",
+  "settings_saveFormat": "保存形式",
+  "settings_saveFormatPngSummary": "PNG · ロスレス（透過と完全なメタデータを保持）",
+  "settings_saveFormatJpgSummary": "JPG · 画質 {quality}% · {chroma} · {metadata}",
+  "@settings_saveFormatJpgSummary": {
+    "placeholders": {
+      "quality": {
+        "type": "int"
+      },
+      "chroma": {
+        "type": "String"
+      },
+      "metadata": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_saveFormatMetadataIncluded": "EXIF メタデータあり",
+  "settings_saveFormatMetadataExcluded": "メタデータなし",
+  "settings_saveFormatSection": "出力形式",
+  "settings_saveFormatPngDescription": "ロスレス PNG として保存し、透過と NovelAI メタデータをそのまま保持します。",
+  "settings_saveFormatJpgDescription": "実際の JPEG 形式で再エンコードし、ファイルサイズを大幅に削減します。透過部分は背景色で合成されます。",
+  "settings_saveFormatJpegSection": "JPEG エンコード設定",
+  "settings_saveFormatJpegQuality": "画質",
+  "settings_saveFormatJpegChroma": "クロマサブサンプリング",
+  "settings_saveFormatJpegChroma444": "4:4:4（高精細）",
+  "settings_saveFormatJpegChroma420": "4:2:0（省容量）",
+  "settings_saveFormatJpegChromaHint": "4:4:4 は線画や赤・青の輪郭を鮮明に保ち、4:2:0 は容量をさらに抑えます。",
+  "settings_saveFormatJpegMatte": "透過部分の背景色",
+  "settings_saveFormatJpegMatteWhite": "白",
+  "settings_saveFormatJpegMatteBlack": "黒",
+  "settings_saveFormatJpegEmbedMetadata": "NovelAI メタデータを EXIF に埋め込む",
+  "settings_saveFormatJpegEmbedMetadataSubtitle": "生成パラメータを EXIF UserComment に書き込み、ギャラリーや NovelAI から引き続き読み取れるようにします。",
+  "settings_saveFormatRestoreDefaults": "デフォルトに戻す",
+  "saveFormat_quickTooltip": "保存形式：{summary}\nクリックして形式を切替・設定",
+  "@saveFormat_quickTooltip": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "saveFormat_pngMenuOption": "PNG · ロスレス",
+  "saveFormat_jpgMenuOption": "JPG · 画質 {quality}%",
+  "@saveFormat_jpgMenuOption": {
+    "placeholders": {
+      "quality": {
+        "type": "int"
+      }
+    }
+  },
+  "saveFormat_moreSettings": "形式とエンコード設定…",
+  "saveFormat_exportDialogTitle": "書き出し形式を選択",
+  "saveFormat_exportBatchHint": "選択した {count} 枚の画像に適用されます",
+  "@saveFormat_exportBatchHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "saveFormat_rememberAsDefault": "デフォルトの保存形式として保存",
+  "saveFormat_continueExport": "保存先を選択…"
 }

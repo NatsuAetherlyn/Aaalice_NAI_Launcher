@@ -28801,6 +28801,178 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select Dark Theme'**
   String get settings_selectDarkTheme;
+
+  /// No description provided for @settings_saveFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Format'**
+  String get settings_saveFormat;
+
+  /// No description provided for @settings_saveFormatPngSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG · Lossless (keeps alpha & full metadata)'**
+  String get settings_saveFormatPngSummary;
+
+  /// No description provided for @settings_saveFormatJpgSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'JPG · Quality {quality}% · {chroma} · {metadata}'**
+  String settings_saveFormatJpgSummary(
+    int quality,
+    String chroma,
+    String metadata,
+  );
+
+  /// No description provided for @settings_saveFormatMetadataIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'EXIF metadata'**
+  String get settings_saveFormatMetadataIncluded;
+
+  /// No description provided for @settings_saveFormatMetadataExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'No metadata'**
+  String get settings_saveFormatMetadataExcluded;
+
+  /// No description provided for @settings_saveFormatSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Image Format'**
+  String get settings_saveFormatSection;
+
+  /// No description provided for @settings_saveFormatPngDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Lossless PNG preserves transparency and full NovelAI generation metadata.'**
+  String get settings_saveFormatPngDescription;
+
+  /// No description provided for @settings_saveFormatJpgDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-encodes as real JPEG for much smaller files. Transparency is flattened onto the selected background.'**
+  String get settings_saveFormatJpgDescription;
+
+  /// No description provided for @settings_saveFormatJpegSection.
+  ///
+  /// In en, this message translates to:
+  /// **'JPEG Encoding'**
+  String get settings_saveFormatJpegSection;
+
+  /// No description provided for @settings_saveFormatJpegQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get settings_saveFormatJpegQuality;
+
+  /// No description provided for @settings_saveFormatJpegChroma.
+  ///
+  /// In en, this message translates to:
+  /// **'Chroma Subsampling'**
+  String get settings_saveFormatJpegChroma;
+
+  /// No description provided for @settings_saveFormatJpegChroma444.
+  ///
+  /// In en, this message translates to:
+  /// **'4:4:4 (Sharp)'**
+  String get settings_saveFormatJpegChroma444;
+
+  /// No description provided for @settings_saveFormatJpegChroma420.
+  ///
+  /// In en, this message translates to:
+  /// **'4:2:0 (Compact)'**
+  String get settings_saveFormatJpegChroma420;
+
+  /// No description provided for @settings_saveFormatJpegChromaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'4:4:4 keeps anime lineart and red/blue details crisp; 4:2:0 reduces file size further.'**
+  String get settings_saveFormatJpegChromaHint;
+
+  /// No description provided for @settings_saveFormatJpegMatte.
+  ///
+  /// In en, this message translates to:
+  /// **'Transparent Background'**
+  String get settings_saveFormatJpegMatte;
+
+  /// No description provided for @settings_saveFormatJpegMatteWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get settings_saveFormatJpegMatteWhite;
+
+  /// No description provided for @settings_saveFormatJpegMatteBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get settings_saveFormatJpegMatteBlack;
+
+  /// No description provided for @settings_saveFormatJpegEmbedMetadata.
+  ///
+  /// In en, this message translates to:
+  /// **'Embed NovelAI EXIF Metadata'**
+  String get settings_saveFormatJpegEmbedMetadata;
+
+  /// No description provided for @settings_saveFormatJpegEmbedMetadataSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes generation parameters to EXIF UserComment so the gallery and NovelAI can still read prompts and seeds.'**
+  String get settings_saveFormatJpegEmbedMetadataSubtitle;
+
+  /// No description provided for @settings_saveFormatRestoreDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Defaults'**
+  String get settings_saveFormatRestoreDefaults;
+
+  /// No description provided for @saveFormat_quickTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Save format: {summary}\nClick to switch format or adjust encoding'**
+  String saveFormat_quickTooltip(String summary);
+
+  /// No description provided for @saveFormat_pngMenuOption.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG · Lossless'**
+  String get saveFormat_pngMenuOption;
+
+  /// No description provided for @saveFormat_jpgMenuOption.
+  ///
+  /// In en, this message translates to:
+  /// **'JPG · Quality {quality}%'**
+  String saveFormat_jpgMenuOption(int quality);
+
+  /// No description provided for @saveFormat_moreSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Format settings…'**
+  String get saveFormat_moreSettings;
+
+  /// No description provided for @saveFormat_exportDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Format'**
+  String get saveFormat_exportDialogTitle;
+
+  /// No description provided for @saveFormat_exportBatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to {count} selected images'**
+  String saveFormat_exportBatchHint(int count);
+
+  /// No description provided for @saveFormat_rememberAsDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as default format'**
+  String get saveFormat_rememberAsDefault;
+
+  /// No description provided for @saveFormat_continueExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose location…'**
+  String get saveFormat_continueExport;
 }
 
 class _AppLocalizationsDelegate

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../../../core/save_format/image_save_format.dart';
 import '../../../core/save_naming/image_save_naming.dart';
 import '../../../core/save_naming/save_name_context.dart';
 import '../../../core/utils/app_logger.dart';
@@ -21,6 +22,7 @@ class GenerationResultLifecycleDependencies {
     required this.historyStorage,
     required this.resolveGalleryRootPath,
     required this.saveNaming,
+    this.saveFormat = ImageSaveFormatConfig.standard,
     required this.addGalleryImages,
     required this.removeGalleryImages,
     required this.deleteGalleryFile,
@@ -31,6 +33,7 @@ class GenerationResultLifecycleDependencies {
   final GenerationHistoryStorageService historyStorage;
   final Future<String?> Function() resolveGalleryRootPath;
   final ImageSaveNaming saveNaming;
+  final ImageSaveFormatConfig saveFormat;
   final Future<GalleryIndexAdmission> Function(List<String> paths)
   addGalleryImages;
   final Future<void> Function(List<String> paths) removeGalleryImages;
@@ -195,6 +198,7 @@ class GenerationResultLifecycleService {
           imageBytes: image.bytes,
           preserveOriginalBytes: image.preserveOriginalBytesOnSave,
           naming: dependencies.saveNaming,
+          formatConfig: dependencies.saveFormat,
           context: SaveNameContext(
             createdAt: image.createdAt,
             imageId: image.id,

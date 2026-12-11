@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/localization_extension.dart';
 import '../../providers/image_save_settings_provider.dart';
+import '../../screens/settings/widgets/save_format/save_format_form.dart';
+import '../../screens/settings/widgets/save_format/save_format_messages.dart';
 
 /// 自动保存图像开关芯片
 ///
@@ -98,6 +100,8 @@ class _AutoSaveToggleChipState extends ConsumerState<AutoSaveToggleChip>
             _handleTap();
           },
           onTapCancel: () => setState(() => _isPressed = false),
+          onSecondaryTap: _openFormatSettings,
+          onLongPress: _openFormatSettings,
           child: AnimatedScale(
             scale: _isPressed ? 0.92 : 1.0,
             duration: const Duration(milliseconds: 100),
@@ -240,19 +244,32 @@ class _AutoSaveToggleChipState extends ConsumerState<AutoSaveToggleChip>
     BuildContext context,
     ImageSaveSettings settings,
   ) {
+    final l10n = context.l10n;
     final statusText = settings.autoSave
-        ? context.l10n.common_enabled
-        : context.l10n.common_disabled;
+        ? l10n.common_enabled
+        : l10n.common_disabled;
+    final formatLine =
+        '${l10n.settings_saveFormat}: ${l10n.saveFormatSummary(settings.formatConfig)}';
 
     if (settings.autoSave && settings.hasCustomPath) {
-      return '${context.l10n.settings_autoSaveSubtitle}\n$statusText\n${context.l10n.settings_imageSavePath}: ${settings.customPath}';
+      return '${l10n.settings_autoSaveSubtitle}\n$statusText\n$formatLine\n${l10n.settings_imageSavePath}: ${settings.customPath}';
     }
 
-    return '${context.l10n.settings_autoSaveSubtitle}\n$statusText';
+    return '${l10n.settings_autoSaveSubtitle}\n$statusText\n$formatLine';
   }
 
   void _handleTap() {
     HapticFeedback.lightImpact();
     ref.read(imageSaveSettingsNotifierProvider.notifier).toggleAutoSave();
+  }
+
+  Future<void> _openFormatSettings() async {
+    HapticFeedback.selectionClick();
+    final notifier = ref.read(imageSaveSettingsNotifierProvider.notifier);
+    final current = ref.read(imageSaveSettingsNotifierProvider).formatConfig;
+    final updated = await showSaveFormatForm(context, initial: current);
+    if (updated != null) {
+      await notifier.setFormatConfig(updated);
+    }
   }
 }

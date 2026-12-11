@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:image/image.dart' as img;
+import 'package:nai_launcher/core/save_format/image_save_format.dart';
 import 'package:nai_launcher/core/save_naming/image_save_naming.dart';
 import 'package:nai_launcher/core/save_naming/save_name_context.dart';
 import 'package:nai_launcher/core/services/image_save_as_service.dart';
+import 'package:nai_launcher/core/utils/exif_container.dart';
 import 'package:nai_launcher/core/utils/image_save_utils.dart';
 import 'package:nai_launcher/data/models/gallery/nai_image_metadata.dart';
 import 'package:nai_launcher/data/services/metadata/unified_metadata_parser.dart';
@@ -301,5 +303,76 @@ void main() {
       expect(saved, isNull);
       expect(exportDirectory.listSync(), isEmpty);
     });
+  });
+
+  group('format conversion', () {
+    test(
+      're-encodes a saved PNG gallery file as real JPEG when JPG is chosen',
+      () async {
+        final pngWithMeta = await ImageSaveUtils.prepareResultBytes(
+          imageBytes: plainPng,
+          preserveOriginalBytes: false,
+          metadata: seededMetadata,
+        );
+        final galleryFile = await File(
+          p.join(galleryDirectory.path, '08-05-03-42.png'),
+        ).writeAsBytes(pngWithMeta.bytes);
+
+        final output = await ImageSaveAsService.writeToDirectory(
+          ImageSaveAsSource.deferred(
+            loadBytes: () => galleryFile.readAsBytes(),
+            filePath: galleryFile.path,
+            metadata: seededMetadata,
+          ),
+          directory: exportDirectory.path,
+          naming: ImageSaveNaming.standard,
+          formatConfig: const ImageSaveFormatConfig(
+            format: ImageSaveFileFormat.jpg,
+            jpegQuality: 85,
+            jpegEmbedMetadata: true,
+          ),
+        );
+
+        expect(p.basename(output), '08-05-03-42.jpg');
+        final bytes = await File(output).readAsBytes();
+        expect(ExifContainer.isJpeg(bytes), isTrue);
+        expect(UnifiedMetadataParser.isPngHeader(bytes), isFalse);
+        expect(img.decodeJpg(bytes), isNotNull);
+        final parsed = UnifiedMetadataParser.parseFromImage(bytes);
+        expect(parsed.success, isTrue);
+        expect(parsed.metadata?.seed, 42);
+      },
+    );
+
+    test(
+      'saveResultImage saves genuine JPEG and preserves metadata naming even when EXIF is disabled',
+      () async {
+        const naming = ImageSaveNaming(
+          folderTemplate: '',
+          fileNameTemplate: '{prompt}_{seed}',
+        );
+        final saved = await ImageSaveUtils.saveResultImage(
+          rootPath: galleryDirectory.path,
+          imageBytes: plainPng,
+          preserveOriginalBytes: false,
+          naming: naming,
+          formatConfig: const ImageSaveFormatConfig(
+            format: ImageSaveFileFormat.jpg,
+            jpegQuality: 80,
+            jpegEmbedMetadata: false,
+          ),
+          context: SaveNameContext(createdAt: now),
+          metadata: seededMetadata,
+        );
+
+        expect(p.basename(saved.path), 'own prompt_42.jpg');
+        expect(ExifContainer.isJpeg(saved.bytes), isTrue);
+        expect(UnifiedMetadataParser.isPngHeader(saved.bytes), isFalse);
+        expect(
+          UnifiedMetadataParser.parseFromImage(saved.bytes).success,
+          isFalse,
+        );
+      },
+    );
   });
 }

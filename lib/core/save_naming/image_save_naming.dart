@@ -47,7 +47,16 @@ final class GalleryFileTarget {
   final List<String> folders;
   final String stem;
 
-  String get relativeFileName => [...folders, '$stem.png'].join('/');
+  String get relativeFileName => relativeFileNameForExtension('png');
+
+  String relativeFileNameForExtension(String extension) {
+    final normalized = extension.trim().toLowerCase().replaceFirst(
+      RegExp(r'^\.'),
+      '',
+    );
+    final ext = normalized.isEmpty ? 'png' : normalized;
+    return [...folders, '$stem.$ext'].join('/');
+  }
 }
 
 /// 图库保存的子文件夹规则与文件名规则，二者共用同一套模板语法。
