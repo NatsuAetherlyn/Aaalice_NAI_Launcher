@@ -854,111 +854,130 @@ class _WatermarkEditorScreenState extends ConsumerState<WatermarkEditorScreen> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact =
-              constraints.maxWidth < 600 ||
+              constraints.maxWidth < 650 ||
               MediaQuery.textScalerOf(context).scale(14) > 21;
           return Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: context.l10n.watermark_undo,
-                  onPressed: _undo.isEmpty || _saving || !ready
-                      ? null
-                      : _undoChange,
-                  icon: const Icon(Icons.undo),
-                ),
-                IconButton(
-                  tooltip: context.l10n.watermark_reset,
-                  onPressed: _saving || !ready ? null : _reset,
-                  icon: const Icon(Icons.restart_alt),
-                ),
-                const SizedBox(width: 4),
-                const Spacer(),
-                if (widget.defaultsOnly)
-                  Flexible(
-                    child: FilledButton.icon(
-                      onPressed: _saving || !ready ? null : _setDefault,
-                      icon: const Icon(Icons.bookmark_add_outlined),
-                      label: Text(
-                        context.l10n.watermark_setDefault,
-                        textAlign: TextAlign.center,
-                        softWrap: true,
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: context.l10n.watermark_undo,
+                        onPressed: _undo.isEmpty || _saving || !ready
+                            ? null
+                            : _undoChange,
+                        icon: const Icon(Icons.undo),
                       ),
-                    ),
-                  )
-                else if (compact)
-                  IconButton(
-                    tooltip: context.l10n.watermark_setDefault,
-                    onPressed: _saving || !ready ? null : _setDefault,
-                    icon: const Icon(Icons.bookmark_add_outlined),
-                  )
-                else
-                  TextButton.icon(
-                    onPressed: _saving || !ready ? null : _setDefault,
-                    icon: const Icon(Icons.bookmark_add_outlined),
-                    label: Text(context.l10n.watermark_setDefault),
+                      IconButton(
+                        tooltip: context.l10n.watermark_reset,
+                        onPressed: _saving || !ready ? null : _reset,
+                        icon: const Icon(Icons.restart_alt),
+                      ),
+                    ],
                   ),
-                if (!widget.defaultsOnly) ...[
-                  if (compact)
-                    IconButton(
-                      key: const ValueKey('watermark-save-format-badge'),
-                      tooltip: formatTooltip,
-                      onPressed: _saving || !ready ? null : _editSaveRule,
-                      icon: Icon(
-                        effectivePreserveMetadata
-                            ? Icons.photo_filter_outlined
-                            : Icons.cleaning_services_outlined,
-                      ),
-                    )
-                  else ...[
-                    const SizedBox(width: 4),
-                    SaveSceneFormatBadge(
-                      key: const ValueKey('watermark-save-format-badge'),
-                      formatConfig: effectiveFormat,
-                      preserveMetadata: effectivePreserveMetadata,
-                      tooltip: formatTooltip,
-                      onPressed: _saving || !ready ? null : _editSaveRule,
-                    ),
-                  ],
-                  const SizedBox(width: 8),
-                  if (compact)
-                    FilledButton.icon(
-                      onPressed: _saving || !ready ? null : _saveCopy,
-                      icon: _saving
-                          ? SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                value: MediaQuery.disableAnimationsOf(context)
-                                    ? 0.72
-                                    : null,
-                              ),
-                            )
-                          : const Icon(Icons.save_alt),
-                      label: Text(context.l10n.common_save),
-                    )
-                  else
-                    FilledButton.icon(
-                      onPressed: _saving || !ready ? null : _saveCopy,
-                      icon: _saving
-                          ? SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                value: MediaQuery.disableAnimationsOf(context)
-                                    ? 0.72
-                                    : null,
-                              ),
-                            )
-                          : const Icon(Icons.save_alt),
-                      label: Text(
-                        _saving
-                            ? context.l10n.watermark_saving
-                            : context.l10n.watermark_saveCopy,
-                      ),
-                    ),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (widget.defaultsOnly)
+                        FilledButton.icon(
+                          onPressed: _saving || !ready ? null : _setDefault,
+                          icon: const Icon(Icons.bookmark_add_outlined),
+                          label: Text(
+                            context.l10n.watermark_setDefault,
+                            textAlign: TextAlign.center,
+                            softWrap: true,
+                          ),
+                        )
+                      else if (compact)
+                        IconButton(
+                          tooltip: context.l10n.watermark_setDefault,
+                          onPressed: _saving || !ready ? null : _setDefault,
+                          icon: const Icon(Icons.bookmark_add_outlined),
+                        )
+                      else
+                        TextButton.icon(
+                          onPressed: _saving || !ready ? null : _setDefault,
+                          icon: const Icon(Icons.bookmark_add_outlined),
+                          label: Text(context.l10n.watermark_setDefault),
+                        ),
+                      if (!widget.defaultsOnly) ...[
+                        if (compact)
+                          IconButton(
+                            key: const ValueKey('watermark-save-format-badge'),
+                            tooltip: formatTooltip,
+                            onPressed: _saving || !ready ? null : _editSaveRule,
+                            icon: Icon(
+                              effectivePreserveMetadata
+                                  ? Icons.photo_filter_outlined
+                                  : Icons.cleaning_services_outlined,
+                            ),
+                          )
+                        else
+                          SaveSceneFormatBadge(
+                            key: const ValueKey('watermark-save-format-badge'),
+                            formatConfig: effectiveFormat,
+                            preserveMetadata: effectivePreserveMetadata,
+                            tooltip: formatTooltip,
+                            onPressed: _saving || !ready ? null : _editSaveRule,
+                          ),
+                        if (compact)
+                          FilledButton.icon(
+                            onPressed: _saving || !ready ? null : _saveCopy,
+                            icon: _saving
+                                ? SizedBox.square(
+                                    dimension: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      value:
+                                          MediaQuery.disableAnimationsOf(
+                                            context,
+                                          )
+                                          ? 0.72
+                                          : null,
+                                    ),
+                                  )
+                                : const Icon(Icons.save_alt),
+                            label: Text(context.l10n.common_save),
+                          )
+                        else
+                          FilledButton.icon(
+                            onPressed: _saving || !ready ? null : _saveCopy,
+                            icon: _saving
+                                ? SizedBox.square(
+                                    dimension: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      value:
+                                          MediaQuery.disableAnimationsOf(
+                                            context,
+                                          )
+                                          ? 0.72
+                                          : null,
+                                    ),
+                                  )
+                                : const Icon(Icons.save_alt),
+                            label: Text(
+                              _saving
+                                  ? context.l10n.watermark_saving
+                                  : context.l10n.watermark_saveCopy,
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
                 ],
-              ],
+              ),
             ),
           );
         },

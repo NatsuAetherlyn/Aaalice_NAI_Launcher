@@ -247,10 +247,12 @@ class SaveSceneFormatBadge extends StatelessWidget {
   }
 }
 
-class _SaveSceneRulesOverview extends ConsumerWidget {
-  const _SaveSceneRulesOverview({required this.scrollController});
+/// 汇总展示并配置全部 4 个派生/增强场景的保存规则卡片（可直接嵌入保存格式设置窗）。
+class SaveSceneRulesCard extends ConsumerWidget {
+  const SaveSceneRulesCard({super.key, this.defaultFormatPreview});
 
-  final ScrollController scrollController;
+  /// 当外层表单正在编辑默认保存格式草稿时，实时按草稿展示“跟随默认”的解析结果。
+  final ImageSaveFormatConfig? defaultFormatPreview;
 
   Future<void> _editScene(
     BuildContext context,
@@ -265,7 +267,7 @@ class _SaveSceneRulesOverview extends ConsumerWidget {
       context,
       scene: scene,
       initialRule: rule,
-      defaultConfig: saveSettings.formatConfig,
+      defaultConfig: defaultFormatPreview ?? saveSettings.formatConfig,
       initialPreserveMetadata: preserveMetadata,
     );
     if (choice == null || !context.mounted) return;
@@ -338,6 +340,7 @@ class _SaveSceneRulesOverview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final saveSettings = ref.watch(imageSaveSettingsNotifierProvider);
+    final effectiveDefault = defaultFormatPreview ?? saveSettings.formatConfig;
     final wmPreserve = ref.watch(
       watermarkSettingsProvider.select(
         (state) => state.configuration.preserveMetadata,
@@ -363,48 +366,63 @@ class _SaveSceneRulesOverview extends ConsumerWidget {
       ImageSaveScene.upscale => Icons.zoom_out_map_rounded,
     };
 
+    return SettingsCard(
+      key: const ValueKey('save-scene-rules-card'),
+      title: l10n.settings_saveFormatSceneRules,
+      icon: Icons.tune_rounded,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                l10n.settings_saveFormatSceneRulesSubtitle,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+          for (final scene in ImageSaveScene.values)
+            ListTile(
+              key: ValueKey('save-scene-overview-${scene.id}'),
+              leading: Icon(iconFor(scene)),
+              title: Text(l10n.saveSceneTitle(scene)),
+              subtitle: Text(
+                l10n.saveSceneRuleSummary(
+                  saveSettings.ruleFor(scene),
+                  defaultConfig: effectiveDefault,
+                  preserveMetadata: preserveFor(scene),
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _editScene(context, ref, scene),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SaveSceneRulesOverview extends StatelessWidget {
+  const _SaveSceneRulesOverview({required this.scrollController});
+
+  final ScrollController scrollController;
+
+  @override
+  Widget build(BuildContext context) {
     return ContentSizedAdaptiveForm(
       scrollController: scrollController,
       scrollViewKey: const ValueKey('save-scene-rules-overview-scroll'),
       padding: const EdgeInsets.all(DesignTokens.spacingMd),
-      content: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: DesignTokens.spacingSm),
-          child: Text(
-            l10n.settings_saveFormatSceneRulesSubtitle,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        SettingsCard(
-          child: Column(
-            children: [
-              for (final scene in ImageSaveScene.values)
-                ListTile(
-                  key: ValueKey('save-scene-overview-${scene.id}'),
-                  leading: Icon(iconFor(scene)),
-                  title: Text(l10n.saveSceneTitle(scene)),
-                  subtitle: Text(
-                    l10n.saveSceneRuleSummary(
-                      saveSettings.ruleFor(scene),
-                      defaultConfig: saveSettings.formatConfig,
-                      preserveMetadata: preserveFor(scene),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _editScene(context, ref, scene),
-                ),
-            ],
-          ),
-        ),
-      ],
+      content: const [SaveSceneRulesCard()],
       footer: AdaptiveFormFooter(
         primary: FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.common_close),
+          child: Text(context.l10n.common_close),
         ),
       ),
     );

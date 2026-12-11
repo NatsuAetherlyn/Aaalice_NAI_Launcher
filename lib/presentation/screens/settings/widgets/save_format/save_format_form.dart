@@ -7,6 +7,7 @@ import '../../../../adaptive/adaptive_presenter.dart';
 import '../../../../adaptive/content_sized_adaptive_form.dart';
 import '../../../../themes/design_tokens.dart';
 import 'save_format_editor.dart';
+import 'save_scene_rule_form.dart';
 
 /// 编辑默认图片保存格式与编码参数；取消或关闭时返回 null。
 Future<ImageSaveFormatConfig?> showSaveFormatForm(
@@ -87,6 +88,8 @@ class _SaveFormatFormState extends State<SaveFormatForm> {
           value: _draft,
           onChanged: (next) => setState(() => _draft = next),
         ),
+        const SizedBox(height: DesignTokens.spacingMd),
+        SaveSceneRulesCard(defaultFormatPreview: _draft),
       ],
       footer: AdaptiveFormFooter(
         leading: [
